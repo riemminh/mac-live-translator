@@ -101,7 +101,7 @@ def test_policy_changes_with_every_input():
     assert build_chain(cfg(memory_preloaded=False), lambda *_: None).policy != base
     assert build_chain(cfg(memory_templates=False), lambda *_: None).policy != base
     assert namespace_policy("t1", "p1") != namespace_policy("t2", "p1") != namespace_policy("t2", "p2")
-    assert namespace_policy(None, None) == 1  # legacy namespace stays reachable
+    assert namespace_policy(None, None) != 1  # TranslateGemma-era policy 1 is unreachable
 
 
 def open_persist(path, chain):
@@ -109,7 +109,7 @@ def open_persist(path, chain):
     return TranslationMemory("m", persistent=pm, chain=chain)
 
 
-def test_old_namespace_entries_unreachable_not_deleted(tmp_path):
+def test_old_namespace_user_verified_carried_and_row_kept(tmp_path):
     import sqlite3
     db, text = tmp_path / "m.db", "We ship the release today."
     c1 = Chain(None, frozenset(ALL), "tpl-v1")
@@ -120,7 +120,7 @@ def test_old_namespace_entries_unreachable_not_deleted(tmp_path):
     m.close()
     c2 = Chain(None, frozenset(ALL), "tpl-v2")  # template set version bump
     m2 = open_persist(db, c2)
-    assert not wait_for(lambda: m2.lookup(text) is not None, 0.4)
+    assert wait_for(lambda: m2.lookup(text) is not None)  # user_verified is the user's own text: carried over
     m2.close()
     assert sqlite3.connect(db).execute("SELECT COUNT(*) FROM entries WHERE deleted=0").fetchone()[0] == 1  # kept
     m3 = open_persist(db, c1)

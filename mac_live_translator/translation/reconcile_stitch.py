@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from mac_live_translator.memory.quality_artifact import has_repeat
+
 _END = re.compile(r"[.!?…:]$")
 
 
@@ -20,8 +22,12 @@ def _trim_overlap(prev: str, nxt: str) -> str:
     return nxt
 
 
-def stitch(parts: list[str]) -> str:
-    """Join non-empty parts: no doubled boundary words, no stray full stop, continuation starts lower-case."""
+def stitch(parts: list[str], source: str = "") -> str:
+    """Join non-empty parts: no doubled boundary words, no stray full stop, continuation starts lower-case.
+
+    A doubled boundary is trimmed only when the SOURCE has no repeated words ("no no no" keeps its repeats).
+    """
+    keep = has_repeat(source)
     out = ""
     for raw in (p.strip() for p in parts):
         if not raw:
@@ -29,7 +35,7 @@ def stitch(parts: list[str]) -> str:
         if not out:
             out = raw
             continue
-        nxt = _trim_overlap(out, raw)
+        nxt = raw if keep else _trim_overlap(out, raw)
         if not nxt:
             continue
         if not _END.search(out) and nxt[:1].isupper() and not nxt.split()[0].isupper():

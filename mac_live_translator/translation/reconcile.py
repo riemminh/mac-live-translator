@@ -65,7 +65,7 @@ def maybe_finalize(
         ):
             return
         seg.finished = True
-        result = reconciled_text if reconciled_text is not None else stitch([f.vietnamese for f in seg.fragments])
+        result = reconciled_text if reconciled_text is not None else stitch([f.vietnamese for f in seg.fragments], seg.final_english)
         revision = seg.revision
         first_received = seg.first_vi_token_received_at
         covered = len(scheduler.committed_words(seg))
@@ -85,7 +85,9 @@ def maybe_finalize(
             tier = combine_tiers({f.tier for f in seg.fragments})
             meta = next((f.tier_meta for f in seg.fragments if f.tier == tier and f.tier_meta), {})
         # Model output is judged here; cache/template tiers were already judged when they were stored.
-        invalid = check_quality(seg.final_english, result) if result and tier == "llm" and not is_fill else None
+        # A stitched result (2+ fragments joined, any tier) is judged too: stitching can repeat or lose words.
+        stitched = reconciled_text is None and hit is None and fragments_count > 1
+        invalid = check_quality(seg.final_english, result) if result and (tier == "llm" or stitched) and not is_fill else None
         gens = {f.mem_gen for f in seg.fragments}
         # Full cache only for ONE whole-sentence LLM translation (reconcile pass or single fragment):
         # 2+ stitched fragment translations are never committed as "full" (stitching can repeat/lose words).

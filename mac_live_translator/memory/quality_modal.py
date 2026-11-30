@@ -49,11 +49,24 @@ def check_modal(en: str, vi: str) -> str | None:
     if re.search(r"\b(don't|do not|doesn't|does not|needn't|need not) (have|need) to\b", en, _I) \
             and _has(("cấm", "không được", "đừng"), low) and not _has(("không cần", "không phải", "khỏi"), low):
         return "modality changed"
-    if _FUTURE.search(en) and not _has(_NEED_VI["future"], low):
-        return "tense lost"
-    if _PAST.search(en) and not _has(_NEED_VI["past"], low):
-        return "tense lost"
+    # Tense: Vietnamese has no tense, so a missing marker is never an error. Only a clear contradiction fails.
     for marker in dict.fromkeys(_TAG.findall(plain)):
-        if not _CAUSE_EN[marker].search(en):
-            return "tense added" if marker in ("sẽ", "đã") else "modality added"
+        if marker in ("sẽ", "đã"):
+            if _contradicts(marker, en):
+                return "tense added"
+        elif not _CAUSE_EN[marker].search(en):
+            return "modality added"
+    if (_PAST_ADVERB.search(en) or _FUTURE_ADVERB.search(en)) and not _has(_NEED_VI["past"] + _NEED_VI["future"], low):
+        return "tense lost"  # an explicit time word ("yesterday", "tomorrow") vanished with no time word in Vietnamese
     return None
+
+
+_PAST_ADVERB = re.compile(r"\b(yesterday|ago|last (?:week|month|year|night|quarter))\b", _I)
+_FUTURE_ADVERB = re.compile(r"\b(tomorrow|next (?:week|month|year|quarter)|tonight)\b", _I)
+
+
+def _contradicts(marker: str, en: str) -> bool:
+    """"sẽ" against a past-only source, or "đã" against a future-only source. Anything mixed or neutral passes."""
+    past = bool(_PAST.search(en) or _PAST_ADVERB.search(en))
+    future = bool(_FUTURE.search(en) or _FUTURE_ADVERB.search(en) or re.search(r"\b(would|soon|later)\b", en, _I))
+    return (marker == "sẽ" and past and not future) or (marker == "đã" and future and not past)

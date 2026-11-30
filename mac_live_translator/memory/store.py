@@ -39,13 +39,17 @@ class Store:
             self.db.commit()
 
     def load(self, src: str, tgt: str, policy: int, model: str, limit: int, verified_only: bool = False) -> list[Entry]:
-        """Newest/most-used live entries for this model and policy, bounded by limit."""
+        """Newest/most-used live entries for this model and policy, bounded by limit.
+
+        user_verified rows of ANY other policy/model are carried over (the user's own text, re-keyed to the current
+        namespace in RAM only). Model-made rows of another namespace stay on disk, unused.
+        """
         only = "AND level = 'user_verified' " if verified_only else ""
         rows = self.db.execute(
             "SELECT text, kind, scope, vi, level, origin, updated, hits FROM entries "
-            "WHERE deleted = 0 AND src = ? AND tgt = ? AND policy = ? AND model = ? " + only +
-            "ORDER BY hits DESC, updated DESC LIMIT ?",
-            (src, tgt, policy, model, limit),
+            "WHERE deleted = 0 AND src = ? AND tgt = ? AND ((policy = ? AND model = ?) OR level = 'user_verified') "
+            + only + "ORDER BY (policy = ? AND model = ?) DESC, hits DESC, updated DESC LIMIT ?",
+            (src, tgt, policy, model, policy, model, limit),
         ).fetchall()
         return [Entry(Key(src, tgt, r[0], r[1], r[2], policy, model), r[3], r[4], r[5], r[6], r[7]) for r in rows]
 

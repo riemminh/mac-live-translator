@@ -21,12 +21,17 @@ _WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
 _MONTH_DAY = re.compile(r"\b([A-Z][a-z]+) \d{1,2}(?:st|nd|rd|th)?\b")
 _SENTENCE_START = re.compile(r"[.!?]\s+([A-Za-z][A-Za-z'-]*)")
 _COMMON_CAPS = {"English", "Vietnamese", "OK", "Okay", "Mr", "Mrs", "Ms", "Dr"}  # shortcut: tiny list, extend on evidence
+_CLOCK_GAP = re.compile(r"(?<=\d)\s*:\s+(?=\d)|(?<=\d)\s+:(?=\d)")  # EnViT5 writes "3: 30"; compared as 3:30
 MAX_LEN = 1000
 MAX_RATIO, MIN_RATIO = 4.0, 0.25
 
 
 def check_quality(en: str, vi: str) -> str | None:
-    """Return the reason the pair must not be cached, or None when it passes."""
+    """Return the reason the pair must not be cached, or None when it passes.
+
+    The Vietnamese text is only normalized for comparison ("3: 30" reads as 3:30); the shown text is never changed.
+    """
+    vi = _CLOCK_GAP.sub(":", vi)
     if not vi.strip():
         return "empty"
     low = vi.casefold()

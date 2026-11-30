@@ -11,7 +11,7 @@ import re
 _MARKER = re.compile(r"-{2,}>|[-=]>|→|\*\*|^\s*#+ ", re.M)
 _TOKEN = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 _SENT = re.compile(r"(?<=[.!?])\s+")
-_REDUPLICATED = {"từ", "dần", "rất"}  # legitimate Vietnamese doubling: "từ từ", "dần dần"
+_REDUPLICATED = {"từ", "dần"}  # legitimate Vietnamese doubling: "từ từ", "dần dần"
 _FUNCTION = {"the", "to", "of", "and", "is", "are", "we", "you", "please", "can", "will", "that", "this", "in",
              "for", "on", "it", "let", "me", "what", "so", "far"}
 LEAK_WORDS = 4
@@ -21,16 +21,22 @@ def _words(text: str) -> list[str]:
     return [w.casefold() for w in _TOKEN.findall(text)]
 
 
+def repeats(words: list[str]) -> int:
+    """Count adjacent doubled 1-3 word groups ("very very", "bye bye", "hoàn thành hoàn thành"), skipping Vietnamese doubling."""
+    return sum(
+        1 for n in (1, 2, 3) for i in range(len(words) - 2 * n + 1)
+        if words[i:i + n] == words[i + n:i + 2 * n] and not (n == 1 and words[i] in _REDUPLICATED)
+    )
+
+
+def has_repeat(text: str) -> bool:
+    """True when the SOURCE itself repeats a word group on purpose."""
+    return repeats(_words(text)) > 0
+
+
 def _repeated(vi: list[str], en: list[str]) -> bool:
-    for n in (1, 2, 3):
-        for i in range(len(vi) - 2 * n + 1):
-            gram = vi[i:i + n]
-            if gram != vi[i + n:i + 2 * n] or (n == 1 and gram[0] in _REDUPLICATED):
-                continue
-            if any(en[j:j + 2 * n] == gram * 2 for j in range(len(en))):
-                continue  # the source repeats it too ("very very")
-            return True
-    return False
+    """More doubled groups in the output than in the source = a model/stitch artifact. Intentional ones pass."""
+    return repeats(vi) > repeats(en)
 
 
 def _leaked(vi: list[str], en: list[str]) -> bool:

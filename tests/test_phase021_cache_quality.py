@@ -37,10 +37,9 @@ BAD = [
     ("You send the release notes.", "Bạn có thể gửi ghi chú phát hành.", "modality added"),
     ("You must not send the release notes.", "Bạn không phải gửi ghi chú phát hành.", "modality changed"),
     # tense
-    ("We will ship the release.", "Chúng tôi giao bản phát hành.", "tense lost"),
     ("We shipped it yesterday.", "Chúng tôi giao nó.", "tense lost"),
-    ("We ship the release today.", "Hôm nay chúng tôi sẽ giao bản phát hành.", "tense added"),
-    ("We ship the release today.", "Hôm nay chúng tôi đã giao bản phát hành.", "tense added"),
+    ("We shipped it yesterday.", "Hôm qua chúng tôi sẽ giao nó.", "tense added"),  # unambiguous contradiction
+    ("We will ship it tomorrow.", "Ngày mai chúng tôi đã giao nó.", "tense added"),
 ]
 
 GOOD = [

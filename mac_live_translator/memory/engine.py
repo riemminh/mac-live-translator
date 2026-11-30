@@ -9,12 +9,13 @@ from typing import Callable
 
 from mac_live_translator.memory.chain import Chain, build_chain
 from mac_live_translator.memory.entry import (
-    GUARD_CHECKED, MODEL_GENERATED, POLICY_VERSION, RANK, USER_VERIFIED, Entry, Key,
+    GUARD_CHECKED, MODEL_GENERATED, RANK, USER_VERIFIED, Entry, Key,
 )
 from mac_live_translator.memory.normalize import CURATED_SCOPE, normalize, scope_for
 from mac_live_translator.memory.persistent import PersistentMemory
 from mac_live_translator.memory.quality import check_quality
 from mac_live_translator.memory.session import LruMemory
+from mac_live_translator.memory.versioning import namespace_policy
 
 DB_ENV = "MAC_LIVE_TRANSLATOR_MEMORY_DB"
 
@@ -34,7 +35,7 @@ class TranslationMemory:
                  src: str = "en", tgt: str = "vi", chain: Chain | None = None) -> None:
         self.model, self.src, self.tgt = model, src, tgt
         self.chain = chain
-        self.policy = chain.policy if chain else POLICY_VERSION  # cache namespace (see versioning.py)
+        self.policy = chain.policy if chain else namespace_policy(None, None)  # cache namespace (see versioning.py)
         self.session = LruMemory(session_cap)
         self.persistent = persistent
         self.generation = 0

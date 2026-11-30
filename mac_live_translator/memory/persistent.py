@@ -5,9 +5,10 @@ from __future__ import annotations
 import threading
 from typing import Callable
 
-from mac_live_translator.memory.entry import POLICY_VERSION, USER_VERIFIED, Entry, Key
+from mac_live_translator.memory.entry import USER_VERIFIED, Entry, Key
 from mac_live_translator.memory.session import LruMemory
 from mac_live_translator.memory.store import Store
+from mac_live_translator.memory.versioning import namespace_policy
 from mac_live_translator.memory.writer import Writer
 
 DEFAULT_INDEX_CAP = 10_000
@@ -18,8 +19,8 @@ class PersistentMemory:
 
     def __init__(self, path: str, model: str, on_error: Callable[[str], None],
                  index_cap: int = DEFAULT_INDEX_CAP, src: str = "en", tgt: str = "vi",
-                 allow_unverified: bool = False, policy: int = POLICY_VERSION) -> None:
-        self.policy = policy  # cache namespace: rows of other namespaces are never loaded
+                 allow_unverified: bool = False, policy: int | None = None) -> None:
+        self.policy = namespace_policy(None, None) if policy is None else policy  # cache namespace: rows of other namespaces are never loaded
         self.model, self.src, self.tgt, self.index_cap = model, src, tgt, index_cap
         self.allow_unverified = allow_unverified  # False: only user_verified rows are written, loaded or reused
         self._index = LruMemory(index_cap)

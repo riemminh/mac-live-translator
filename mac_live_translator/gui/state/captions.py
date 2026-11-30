@@ -26,6 +26,7 @@ class SegState:
     filler: bool = False
     covered: int = 0
     total: int = 0
+    pending_rev: tuple[int, str] | None = None  # revision that arrived before any partial (one slot, newest wins)
 
 
 @dataclass(frozen=True)
@@ -95,10 +96,17 @@ class CaptionState:
             return False  # a draft never overwrites the stable text of the same revision
         s.vi, s.vi_status, s.vi_revision = d["text"], status, rev
         s.tier = d.get("tier", s.tier)
-        return bool(d["text"])
+        if s.pending_rev and s.pending_rev[0] > rev:  # the revision overtook its partial: apply it now, in order
+            s.vi_revision, s.vi, s.vi_status = s.pending_rev[0], s.pending_rev[1], ("stable" if s.pending_rev[1] else "")
+        s.pending_rev = None
+        return bool(s.vi)
 
     def _translation_revision(self, s: SegState, d: dict[str, Any]) -> bool:
         rev = int(d["revision"])
+        if not s.vi_status and s.vi_revision < 0 and rev >= s.min_revision:
+            if s.pending_rev is None or rev > s.pending_rev[0]:
+                s.pending_rev = (rev, d.get("preview", ""))  # buffered until its partial arrives
+            return False
         if s.vi_status not in PROVISIONAL or rev <= s.vi_revision or rev < s.min_revision:
             return False
         s.vi_revision = rev
@@ -113,7 +121,7 @@ class CaptionState:
         s.min_revision = max(s.min_revision, (s.vi_revision if rev is None else rev) + 1)
         if s.vi_status not in PROVISIONAL or (rev is not None and s.vi_revision > rev):
             return False  # a final or a newer revision stays
-        s.vi, s.vi_status = "", ""
+        s.vi, s.vi_status, s.pending_rev = "", "", None
         s.min_revision = max(s.min_revision, s.vi_revision + 1)
         return True
 
@@ -123,7 +131,7 @@ class CaptionState:
         rev = _rev(d)
         if not self._final_allowed(s, rev):
             return False
-        s.vi, s.vi_status, s.tier = d["text"], "final", d.get("tier", s.tier)
+        s.vi, s.vi_status, s.tier, s.pending_rev = d["text"], "final", d.get("tier", s.tier), None
         s.vi_revision = max(s.vi_revision, rev or 0)
         s.final_revision = -1 if rev is None else rev
         return True

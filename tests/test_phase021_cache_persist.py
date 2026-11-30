@@ -67,8 +67,9 @@ def test_legacy_unverified_rows_are_kept_on_disk_but_not_reused(tmp_path):
     assert m.lookup(EN) is None  # old unverified row is not reused
     m.close()
     assert len(rows(db)) == 2  # and not deleted
-    m2 = open_mem(db, allow_unverified=True)  # explicit opt-in sees it again
-    assert wait_for(lambda: m2.lookup(EN) is not None)
+    m2 = open_mem(db, allow_unverified=True)  # even with opt-in, a row of another engine namespace stays unused
+    assert wait_for(lambda: m2.lookup("Please ship it to the team now.") is not None)
+    assert m2.lookup(EN) is None
     m2.close()
 
 
