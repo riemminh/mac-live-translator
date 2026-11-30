@@ -9,6 +9,8 @@ from mac_live_translator.gui.caption_widget import CaptionWidget
 from mac_live_translator.gui.state.captions import CaptionView
 
 MIN_OPACITY = 0.4  # below this the text is hard to read
+MAX_ALERT = 220  # chars shown in Mini; the full text is in the tooltip
+ALERT_CSS = "background:#3b1219; color:#fecaca; border:1px solid #991b1b; border-radius:4px; padding:2px 4px;"
 FLAGS = Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
 
 
@@ -39,11 +41,17 @@ class MiniWindow(QWidget):
         top.addWidget(self.back_btn)
         self.caption = CaptionWidget(vi_px)
         self.caption.state.setVisible(False)
+        self.alert = QLabel("")  # error / warning text with its own marker (⛔ ⚠ ⏳); never colour only
+        self.alert.setWordWrap(True)
+        self.alert.setStyleSheet(ALERT_CSS)
+        self.alert.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.alert.setVisible(False)
         self.grip = QSizeGrip(self)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 6, 8, 4)
         lay.setSpacing(4)
         lay.addLayout(top)
+        lay.addWidget(self.alert)
         lay.addWidget(self.caption, 1)
         lay.addWidget(self.grip, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
 
@@ -73,6 +81,16 @@ class MiniWindow(QWidget):
 
     def set_caption(self, view: CaptionView) -> None:
         self.caption.set_view(view)
+
+    def set_alert(self, text: str) -> None:
+        """Show the UiState banner. Grows the window so the text stays readable; never activates it."""
+        shown = text if len(text) <= MAX_ALERT else text[: MAX_ALERT - 1] + "…"
+        if self.alert.text() != shown:
+            self.alert.setText(shown)
+            self.alert.setToolTip(text)
+        self.alert.setVisible(bool(text))
+        if text and self.height() < self.minimumSizeHint().height() + 60:
+            self.resize(self.width(), self.minimumSizeHint().height() + 60)
 
     def set_status(self, text: str) -> None:
         if self.status.text() != text:

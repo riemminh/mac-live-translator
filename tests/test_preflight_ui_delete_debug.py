@@ -1,0 +1,88 @@
+"""Delete-memory button, start-blocked reason in Focus, debug drawer buffer counters."""
+
+from PySide6.QtCore import QSettings
+
+from mac_live_translator.gui.debug_drawer import format_metrics
+from mac_live_translator.gui.memory_delete import OFF_NOTE
+from mac_live_translator.gui.settings_panel import SettingsPanel
+from tests.test_phase03_window_support import BAD, GOOD, make_window, qapp  # noqa: F401
+
+
+def panel(tmp_path, db, clear=None, confirm=lambda w, t: True, devs=GOOD):
+    qs = QSettings(str(tmp_path / "p.ini"), QSettings.Format.IniFormat)
+    return SettingsPanel(lambda: devs, qs, lambda: "Multi-Output Device", db_path=db, clear_fn=clear, confirm_fn=confirm)
+
+
+def test_delete_disabled_without_file_or_helper(qapp, tmp_path):
+    # proves (fails pre-fix: no db_path/clear_fn args): disabled with a visible explanation, nothing is called
+    calls = []
+    p = panel(tmp_path, tmp_path / "none.db", clear=calls.append)
+    assert not p.delete_btn.isEnabled() and p.delete_note.text() == OFF_NOTE
+    p.delete_btn.click()
+    assert calls == []
+    p = panel(tmp_path, None, clear=None)
+    assert not p.delete_btn.isEnabled() and "không có gì bị xóa" in p.delete_note.text()
+
+
+def test_delete_confirm_and_cancel(qapp, tmp_path):
+    # proves: enabled when the file exists; the dialog names the file and says physical delete; cancel deletes nothing
+    db = tmp_path / "m.db"
+    db.write_bytes(b"x")
+    calls, texts = [], []
+
+    class R:
+        ok, rows_deleted, files_removed = True, 4, 1
+
+    ok = False
+    def confirm(w, t):
+        texts.append(t)
+        return ok
+
+    p = panel(tmp_path, db, clear=lambda path: calls.append(path) or R(), confirm=confirm)
+    assert p.delete_btn.isEnabled()
+    p.delete_btn.click()
+    assert calls == [] and "hủy" in p.delete_note.text()
+    ok = True
+    p.delete_btn.click()
+    assert calls == [str(db)] and "4 mục" in p.delete_note.text()
+    assert str(db) in texts[0] and "VĨNH VIỄN" in texts[0] and "-wal" in texts[0]
+    p.set_running(True)
+    assert not p.delete_btn.isEnabled()
+
+
+def test_delete_failure_is_shown(qapp, tmp_path):
+    db = tmp_path / "m.db"
+    db.write_bytes(b"x")
+
+    class R:
+        ok, error = False, "busy"
+
+    p = panel(tmp_path, db, clear=lambda path: R())
+    p.delete_btn.click()
+    assert "thất bại: busy" in p.delete_note.text()
+
+
+def test_blocked_start_shows_first_reason_in_focus(qapp, tmp_path):
+    # proves (fails pre-fix: generic reason): Start is disabled and Focus shows the specific first failing check
+    win, _ = make_window(tmp_path, devices=BAD)
+    assert not win.focus.header.start_btn.isEnabled()
+    assert "Không thấy BlackHole 2ch" in win.focus.preflight.text() and win.focus.preflight.toolTip().count("\n") >= 3
+    assert "Không thấy BlackHole 2ch" in win.focus.header.start_btn.toolTip()
+
+
+def test_debug_drawer_buffer_counters_or_na():
+    # proves (fails pre-fix): counters shown when present (top level or "buffer"), N/A when absent, never 0
+    assert "dropped_drafts=N/A · coalesced=N/A · overflow_critical=N/A" in format_metrics({})
+    text = format_metrics({"buffer": {"dropped_drafts": 7, "coalesced": 40, "overflow_critical": 0}})
+    assert "dropped_drafts=7 · coalesced=40 · overflow_critical=0" in text
+
+
+def test_main_window_feeds_buffer_counters_to_drawer(qapp, tmp_path):
+    # proves (fails pre-fix): the drawer receives the real EventBuffer counters from the runner
+    win, _ = make_window(tmp_path)
+    win.drawer.toggle.setChecked(True)
+    win.runner.buffer.put("english_partial", {"id": 1, "text": "a", "session": 0})
+    win.runner.buffer.put("english_partial", {"id": 1, "text": "b", "session": 0})
+    win._push_metrics()
+    win.drawer._flush()
+    assert "coalesced=1" in win.drawer.body.text() and "dropped_drafts=0" in win.drawer.body.text()

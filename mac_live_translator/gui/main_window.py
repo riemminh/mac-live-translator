@@ -20,7 +20,6 @@ from mac_live_translator.gui.theme import DARK_THEME_QSS
 
 DRAIN_MS = 50
 METRICS_MS = 250  # <= 4 Hz
-INVALID_REASON = "Chọn BlackHole 2ch (vào) và tai nghe thật (ra) trong Settings"
 
 
 class MainWindow(QMainWindow):
@@ -94,10 +93,7 @@ class MainWindow(QMainWindow):
         self.hide()
 
     def _freeze(self, on: bool) -> None:
-        if on:
-            self.ui.freeze()
-        else:
-            self.ui.resume()
+        (self.ui.freeze if on else self.ui.resume)()
         self._render_all()
 
     def _apply_settings(self, v: dict[str, Any]) -> None:
@@ -117,7 +113,9 @@ class MainWindow(QMainWindow):
         self.drawer.toggle.setChecked(v["debug"])
         self.focus.debug_btn.setChecked(v["debug"])
         self.focus.set_show_en(v["show_en"])
-        self.focus.header.set_start_blocked(not self.settings.valid(), INVALID_REASON)
+        reason = self.settings.block_reason()
+        self.focus.header.set_start_blocked(bool(reason), reason)
+        self.focus.set_preflight("✖ " + reason if reason else "", "\n".join(self.settings.report().lines()))
 
     # --- session ----------------------------------------------------------
     def start(self) -> None:
@@ -162,7 +160,7 @@ class MainWindow(QMainWindow):
         if hist:
             self._render_previous()
         if banner:
-            self.focus.set_banner(self.ui.snapshot().banner)
+            self._set_banner(self.ui.snapshot().banner)
 
     def _set_phase(self, phase: str) -> None:
         self.phase = phase
@@ -176,6 +174,10 @@ class MainWindow(QMainWindow):
         self.focus.set_caption(view)
         self.mini.set_caption(view)
 
+    def _set_banner(self, text: str) -> None:
+        self.focus.set_banner(text)
+        self.mini.set_alert(text)  # errors/warnings stay visible in Mini until restart or acknowledged
+
     def _render_previous(self) -> None:
         cur = self.ui.snapshot().caption.pair_id
         self.focus.set_previous([r.vi for _, r in self.ui.history_view() if r.vi and r.seg_id != cur])
@@ -184,12 +186,12 @@ class MainWindow(QMainWindow):
         snap = self.ui.snapshot()
         self._render_caption()
         self._render_previous()
-        self.focus.set_banner(snap.banner)
+        self._set_banner(snap.banner)
         self.focus.set_frozen(snap.frozen)
 
     def _push_metrics(self) -> None:
         if self.drawer.toggle.isChecked():
-            self.drawer.update_from(self.ui.metrics_snapshot())
+            self.drawer.update_from({**self.ui.metrics_snapshot(), "buffer": self.runner.buffer.counters()})
 
     def closeEvent(self, event) -> None:
         self.runner.stop()

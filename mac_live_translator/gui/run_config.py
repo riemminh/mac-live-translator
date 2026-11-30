@@ -27,7 +27,7 @@ def build_config(values: dict[str, Any], devs: list[dict], identity: Any, whispe
         input_device=i, input_name=devs[i]["name"], output_device=o, output_name=devs[o]["name"],
         sample_rate=48_000, chunk_seconds=4.0, min_rms=0.004, voice="", whisper_model=whisper_dir,
         translation_model=TRANSLATION_MODEL, speak=False, max_lag=12.0, output_identity=identity(o),
-        memory_enabled=memory, memory_db_path=str(PERSISTENT_DB) if persistent and memory else "",
+        memory_enabled=memory, memory_persistent=persistent and memory, memory_db_path=str(PERSISTENT_DB) if persistent and memory else "",
     )
 
 

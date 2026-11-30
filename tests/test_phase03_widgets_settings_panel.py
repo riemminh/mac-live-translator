@@ -26,7 +26,7 @@ def app():
 
 def make(tmp_path, devs=DEVS, cb=None):
     qs = QSettings(str(tmp_path / "ui.ini"), QSettings.IniFormat)
-    return SettingsPanel(lambda: devs, qs, cb), qs
+    return SettingsPanel(lambda: devs, qs, lambda: "Multi-Output Device", db_path=None), qs
 
 
 def test_defaults_persistent_off_no_file_created(app, tmp_path):
@@ -47,7 +47,7 @@ def test_devices_from_real_list_and_valid(app, tmp_path):
     assert not p.valid()
     p.output_box.setCurrentText("Headphones")
     assert p.valid()
-    assert "BlackHole 2ch: có" in p.diag.text() and "Multi-Output Device: có" in p.diag.text()
+    assert "✔ Có BlackHole 2ch" in p.diag.text() and "✔ Có Multi-Output Device" in p.diag.text()
 
 
 def test_selection_kept_by_name_after_device_reorder(app, tmp_path):
@@ -60,13 +60,13 @@ def test_selection_kept_by_name_after_device_reorder(app, tmp_path):
     assert p.output_box.currentText() == "Headphones"
     devs[:] = [d for d in devs if d["name"] != "Headphones"]
     p.refresh_devices()
-    assert p.output_box.currentIndex() == -1 and "KHÔNG" not in p.diag.text().split("Multi")[0]
+    assert p.output_box.currentIndex() == -1 and "Có BlackHole 2ch" in p.diag.text()
 
 
 def test_missing_blackhole_reported(app, tmp_path):
     """Proves: the diagnostics line comes from the real list and flags a missing BlackHole."""
     p, _ = make(tmp_path, devs=DEVS[:1])
-    assert "BlackHole 2ch: KHÔNG thấy" in p.diag.text()
+    assert "✖ Không thấy BlackHole 2ch" in p.diag.text()
 
 
 def test_change_emits_dict_and_persists_ui_prefs_only(app, tmp_path):
@@ -97,14 +97,6 @@ def test_opacity_floor(app, tmp_path):
     p, _ = make(tmp_path)
     p.opacity.setValue(0)
     assert p.values()["mini_opacity"] >= MIN_OPACITY and p.opacity.minimum() == int(MIN_OPACITY * 100)
-
-
-def test_delete_button_calls_callback(app, tmp_path):
-    """Proves: 'delete data' only calls the supplied callback."""
-    calls = []
-    p, _ = make(tmp_path, cb=lambda: calls.append(1))
-    p.delete_btn.click()
-    assert calls == [1]
 
 
 def test_debug_na_for_missing_and_scope_label(app):

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from mac_live_translator.gui.caption_widget import CaptionWidget
 from mac_live_translator.gui.state.captions import CaptionView
@@ -26,6 +26,12 @@ class FocusView(QWidget):
         self.alert.setObjectName("alert")
         self.alert.setWordWrap(True)
         self.alert.setVisible(False)
+        self.preflight = QLabel("")  # why Start is disabled (real device data). Vertical policy Ignored keeps the 420x250 minimum
+        self.preflight.setObjectName("alert")
+        self.preflight.setWordWrap(True)
+        self.preflight.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
+        self.preflight.setMaximumHeight(48)
+        self.preflight.setVisible(False)
         self.caption = CaptionWidget(vi_px)
         heading = QLabel("CÂU TRƯỚC · PREVIOUS")
         heading.setObjectName("sectionLabel")
@@ -43,10 +49,11 @@ class FocusView(QWidget):
         bottom.addStretch(1)
         bottom.addWidget(self.debug_btn)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 8, 12, 8)
+        lay.setContentsMargins(12, 6, 12, 6)
         lay.setSpacing(6)
         lay.addWidget(self.header)
         lay.addWidget(self.alert)
+        lay.addWidget(self.preflight)
         lay.addWidget(separator())
         lay.addWidget(self.caption, 1)
         lay.addWidget(separator())
@@ -67,6 +74,11 @@ class FocusView(QWidget):
         if self.alert.text() != text:
             self.alert.setText(text)
         self.alert.setVisible(bool(text))
+
+    def set_preflight(self, text: str, details: str = "") -> None:
+        self.preflight.setText(text)
+        self.preflight.setToolTip(details)  # full checklist: Settings > diagnosis
+        self.preflight.setVisible(bool(text))
 
     def set_frozen(self, frozen: bool) -> None:
         self.freeze_btn.setChecked(frozen)

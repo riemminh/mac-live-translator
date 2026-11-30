@@ -17,6 +17,7 @@ from mac_live_translator.gui.session_runner import SessionRunner
 GOOD = [
     {"name": "BlackHole 2ch", "max_input_channels": 2, "max_output_channels": 2},
     {"name": "Headphones", "max_input_channels": 0, "max_output_channels": 2},
+    {"name": "Multi-Output Device", "max_input_channels": 0, "max_output_channels": 2},
 ]
 BAD = [{"name": "Built-in Mic", "max_input_channels": 1, "max_output_channels": 0}]
 

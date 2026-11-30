@@ -13,6 +13,7 @@ INTERVAL_MS = 250  # 4 Hz
 SCOPE = "Độ trễ đo đến lúc UI áp dụng nội dung (applied in UI), không phải lúc vẽ lên màn hình."
 SERIES_LABELS = (("first_vi_applied", "VI đầu tiên (applied in UI)"), ("final", "VI cuối (final)"),
                  ("first_en", "EN đầu tiên"), ("first_vi_received", "VI đầu tiên nhận được"))
+BUFFER_KEYS = ("dropped_drafts", "coalesced", "overflow_critical")
 
 
 def format_metrics(m: dict[str, Any]) -> str:
@@ -24,6 +25,8 @@ def format_metrics(m: dict[str, Any]) -> str:
         lines.append(f"{label}: P50 {fmt_seconds(s.get('p50'))} · P95 {fmt_seconds(s.get('p95'))} · n={s.get('n', 0)}")
     counts = m.get("counts") or {}
     lines.append("Tier/đếm: " + (", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "N/A"))
+    buf = {**m, **(m.get("buffer") or {})}  # EventBuffer counters may sit at top level or under "buffer"
+    lines.append("Buffer: " + " · ".join(f"{k}={na(buf.get(k))}" for k in BUFFER_KEYS))
     return "\n".join(lines)
 
 

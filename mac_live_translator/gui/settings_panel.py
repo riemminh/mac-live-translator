@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Callable
 
 from PySide6.QtCore import QSettings, Qt, Signal
@@ -9,13 +10,16 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QLabel, QPushButton, QSlider, QSpinBox, QVBoxLayout, QWidget,
 )
 
+from mac_live_translator.audio.diagnose import diagnose_routing
+from mac_live_translator.gui import memory_delete as md
+from mac_live_translator.gui.run_config import PERSISTENT_DB
+
 MIN_OPACITY = 0.35  # below this a Mini window is unreadable
-VIRTUAL_OUT = ("blackhole", "multi-output", "aggregate", "soundflower", "loopback")
 MODES = (("hybrid", "Hybrid (bộ nhớ + LLM)"), ("llm_only", "LLM-only (baseline)"))
 LOCKED_WHILE_RUNNING = ("input", "output", "mode", "session_memory", "persistent_memory")
 PERSIST_TEXT = (
     "Lưu các cặp câu EN→VI đã hoàn chỉnh vào một file trên máy này để dùng lại lần sau. "
-    "Không có audio, không gửi lên mạng. Nút xóa chỉ đánh dấu xóa logic (dữ liệu có thể còn trên đĩa)."
+    "Không có audio, không gửi lên mạng. Nút xóa gỡ hẳn file (xóa vật lý) sau khi bạn xác nhận."
 )
 ROUTING_HELP = "Cần BlackHole 2ch làm đầu vào, và macOS output đặt là Multi-Output Device (BlackHole + tai nghe)."
 
@@ -25,13 +29,22 @@ def default_devices() -> list[dict]:
     return devices()
 
 
+def default_output() -> str | None:
+    from mac_live_translator.audio.devices import default_output_name
+    return default_output_name()
+
+
 class SettingsPanel(QWidget):
     settings_changed = Signal(dict)
 
     def __init__(self, devices_fn: Callable[[], list[dict]] = default_devices,
-                 settings: QSettings | None = None, delete_cb: Callable[[], None] | None = None) -> None:
+                 settings: QSettings | None = None, default_output_fn: Callable[[], str | None] = default_output,
+                 db_path: Path | None = PERSISTENT_DB, clear_fn: md.ClearFn | None = md.default_clear_fn(),
+                 confirm_fn: md.ConfirmFn = md.ask_yes_no) -> None:
         super().__init__()
-        self._devices_fn, self._delete_cb = devices_fn, delete_cb
+        self._devices_fn, self._default_output_fn = devices_fn, default_output_fn
+        self._db_path, self._clear_fn, self._confirm_fn = db_path, clear_fn, confirm_fn
+        self._devs: list[dict] = []
         self._qs = settings or QSettings("mac-live-translator", "focus-ui")
         self._running, self._loading = False, True
         self.input_box, self.output_box, self.mode_box = QComboBox(), QComboBox(), QComboBox()
@@ -44,6 +57,8 @@ class SettingsPanel(QWidget):
         self.persist_note = QLabel(PERSIST_TEXT)
         self.persist_note.setWordWrap(True)
         self.delete_btn = QPushButton("Xóa dữ liệu đã lưu")
+        self.delete_note = QLabel()
+        self.delete_note.setWordWrap(True)
         self.font = QSpinBox()
         self.font.setRange(12, 72)
         self.font.setValue(28)
@@ -63,7 +78,7 @@ class SettingsPanel(QWidget):
         form = QFormLayout()
         for label, w in (("Đầu vào", self.input_box), ("Đầu ra", self.output_box), ("Chế độ dịch", self.mode_box),
                          ("", self.session_memory), ("", self.persistent), ("", self.persist_note),
-                         ("", self.delete_btn), ("Cỡ chữ", self.font), ("", self.show_en), ("", self.on_top),
+                         ("", self.delete_btn), ("", self.delete_note), ("Cỡ chữ", self.font), ("", self.show_en), ("", self.on_top),
                          ("Độ mờ Mini", self.opacity), ("", self.debug)):
             form.addRow(label, w)
         lay = QVBoxLayout(self)
@@ -83,7 +98,7 @@ class SettingsPanel(QWidget):
     def refresh_devices(self) -> None:
         """Re-read real devices. Selection is kept by NAME, never by index."""
         want = self.values()["input"], self.values()["output"]
-        devs = self._devices_fn()
+        devs = self._devs = self._devices_fn()
         self._names = {"in": [d["name"] for d in devs if d["max_input_channels"]],
                        "out": [d["name"] for d in devs if d["max_output_channels"]]}
         for box, names, w in ((self.input_box, self._names["in"], want[0]), (self.output_box, self._names["out"], want[1])):
@@ -93,6 +108,7 @@ class SettingsPanel(QWidget):
             box.setCurrentIndex(names.index(w) if w in names else -1)
             box.blockSignals(False)
         self._update_diag()
+        self._update_delete()
 
     def values(self) -> dict[str, Any]:
         return {
@@ -103,11 +119,17 @@ class SettingsPanel(QWidget):
             "mini_opacity": max(MIN_OPACITY, self.opacity.value() / 100), "debug": self.debug.isChecked(),
         }
 
-    def valid(self) -> bool:
-        """True when Start may be enabled: BlackHole 2ch in, a physical (non-virtual) device out."""
+    def report(self):
         v = self.values()
-        return "blackhole 2ch" in v["input"].casefold() and bool(v["output"]) and \
-            not any(w in v["output"].casefold() for w in VIRTUAL_OUT)
+        return diagnose_routing(self._devs, {"input": v["input"], "output": v["output"]}, self._default_output_fn())
+
+    def block_reason(self) -> str:
+        """Plain Vietnamese reason of the FIRST failing routing check; '' when Start may be enabled."""
+        failed = self.report().first_failure()
+        return failed.text if failed else ""
+
+    def valid(self) -> bool:
+        return not self.block_reason()
 
     def set_running(self, running: bool) -> None:
         self._running = running
@@ -116,13 +138,15 @@ class SettingsPanel(QWidget):
         for key in LOCKED_WHILE_RUNNING:
             w[key].setEnabled(not running)
         self.locked_note.setVisible(running)
+        self._update_delete()
 
     def _update_diag(self) -> None:
-        ins, outs = self._names["in"], self._names["out"]
-        bh = any("blackhole 2ch" in n.casefold() for n in ins)
-        mo = any("multi-output" in n.casefold() for n in outs)
-        self.diag.setText(f"BlackHole 2ch: {'có' if bh else 'KHÔNG thấy'} · Multi-Output Device: "
-                          f"{'có' if mo else 'KHÔNG thấy'} · Thiết bị vào {len(ins)}, ra {len(outs)}")
+        self.diag.setText("\n".join(self.report().lines()))
+
+    def _update_delete(self) -> None:
+        on, note = md.delete_state(self._db_path, self._running, self._clear_fn)
+        self.delete_btn.setEnabled(on)
+        self.delete_note.setText(note)
 
     def _load_prefs(self) -> None:
         q = self._qs
@@ -150,5 +174,6 @@ class SettingsPanel(QWidget):
         self.settings_changed.emit(v)
 
     def _delete(self) -> None:
-        if self._delete_cb is not None:
-            self._delete_cb()
+        if self._db_path is not None and self._clear_fn is not None:
+            self.delete_note.setText(md.run_delete(self, self._db_path, self._clear_fn, self._confirm_fn))
+            self.delete_btn.setEnabled(md.delete_state(self._db_path, self._running, self._clear_fn)[0])  # keep the result text

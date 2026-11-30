@@ -77,3 +77,12 @@ def check_output(index: int, name: str) -> int:
     )
     return rate
 
+
+
+def default_output_name() -> str | None:
+    """Name of the current macOS/PortAudio default output, or None when it cannot be read."""
+    try:
+        index = sd.default.device[1]
+        return sd.query_devices(index)["name"] if index is not None and index >= 0 else None
+    except Exception:  # noqa: BLE001 - diagnosis must never crash the UI
+        return None
