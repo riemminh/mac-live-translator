@@ -106,5 +106,8 @@ def maybe_finalize(
             "is_filler": is_fill,
             "tier": tier,
         })
-        if commit and not (stop is not None and stop.is_set()) and not seg.cancelled:  # valid completed final, exactly once (seg.finished guards duplicates)
-            memory.commit(english, result, context, "full", gens.pop())
+        if commit:  # re-check under the lock stop/invalidate hold, then commit: no gap in between
+            with scheduler.cv:
+                live = not (stop is not None and stop.is_set()) and not seg.cancelled
+                if live and source_covered(seg) and {f.mem_gen for f in seg.fragments} == gens:
+                    memory.commit(english, result, context, "full", next(iter(gens)))

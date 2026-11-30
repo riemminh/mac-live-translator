@@ -103,7 +103,8 @@ def run_asr_worker(
 
         if candidate:
             trace(emit, seg, "eligible", stable_wait=now - seg.stable_since)
-            scheduler.enqueue(seg, candidate, scheduler.context(recent_final_en, prefix), dropped, emit)
+            scheduler.enqueue(seg, candidate, scheduler.context(recent_final_en, prefix), dropped, emit,
+                              start=len(prefix))
         elif cfg.fast_preview:
             spec = select_speculative_candidate(seg, current, prefix, last_spec, last_spec_at, now)
             if spec:

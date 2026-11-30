@@ -150,3 +150,20 @@ def test_speculative_stop_during_stream_emits_nothing_after_stop(monkeypatch):
     ev = Events()
     execute_speculative_job(CFG, make_scheduler(), spec_job(), ev, stop)
     assert ev.items == []
+
+
+def test_commit_skipped_when_stop_arrives_before_commit():
+    sched, seg, frag = done_seg(EN.split())
+    mem = TranslationMemory("m")
+    stop = threading.Event()
+    orig = mem.commit
+    mem.commit = lambda *a, **k: orig(*a, **k)
+    ev = Events()
+
+    def emit(kind, data):
+        ev(kind, data)
+        if kind == "vietnamese_final":
+            stop.set()  # Stop lands between the final emit and the commit
+
+    maybe_finalize(seg, sched, recent(), emit, memory=mem, stop=stop)
+    assert mem.lookup(EN, "", ("full",)) is None
