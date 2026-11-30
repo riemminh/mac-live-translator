@@ -175,3 +175,5 @@ Level: U = unit test, Q = offscreen Qt test. None ran on a real Mac screen, with
 
 ## 7. Blockers
 None. Next: Phase 05 only after independent review and user approval.
+
+Pushed sha: 1f83172 (commit "phase04: integration, benchmark, gate, progress")
