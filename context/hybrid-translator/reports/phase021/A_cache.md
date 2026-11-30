@@ -29,10 +29,10 @@ Branch `refactor/hybrid-translator`, base HEAD 131977f. Tests: mocks only, no in
 - Scoped round trip: export already wrote `scope`; import refused it. Now a 16-hex fingerprint scope is accepted for short replies, and re-imports into the same context (hit with same context, miss with another or none). Scope `""` on an ambiguous text, and a fingerprint scope on a long text, are rejected. Unconfirmed `*` on an ambiguous text is skipped.
 - Export merges persistent and session entries without duplicates (highest level wins).
 
-## Tests (new files; failing on pre-fix code = 42 of 72, checked with `git stash` of memory/** and config.py)
-- `tests/test_phase021_cache_quality.py`: 32 known-bad pairs (all fail pre-fix except those the old rules already caught) and 21 good pairs; one test shows a fluent wrong pair still passes (limit).
-- `tests/test_phase021_cache_persist.py`: unverified never written or reused; approve persists and survives restart; no automatic approval; legacy rows kept and not reused; no crowding; flag restores old behaviour; verified never overwritten. Pre-fix fails: 5 of 7.
-- `tests/test_phase021_cache_exchange.py`: quality rejects in preview/apply; stale preview after reset/clear/disable; ambiguous unscoped row; scoped and unscoped round trips, verified and unverified; scope/text mismatch; export dedupe. Pre-fix fails: 11 of 16.
+## Tests (new files; 42 of 72 fail on pre-fix code, checked with `git stash` of memory/** and config.py)
+- `tests/test_phase021_cache_quality.py`: 30 known-bad pairs (26 fail pre-fix; 4 were already caught by old rules) and 21 good pairs; one test shows a fluent wrong pair still passes (limit).
+- `tests/test_phase021_cache_persist.py`: unverified never written or reused; approve persists and survives restart; no automatic approval; legacy rows kept and not reused; no crowding; flag restores old behaviour; verified never overwritten. Pre-fix fails: 5.
+- `tests/test_phase021_cache_exchange.py`: quality rejects in preview/apply; stale preview after reset/clear/disable; ambiguous unscoped row; scoped and unscoped round trips, verified and unverified; scope/text mismatch; export dedupe. Pre-fix fails: 11.
 
 ## Commands
 - `uv run --locked python -m pytest -q tests/test_memory_*.py tests/test_phase021_cache_*.py` -> 139 passed, exit 0.
