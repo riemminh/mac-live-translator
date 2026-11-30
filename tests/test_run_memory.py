@@ -26,7 +26,7 @@ class Stub:
         if self.fail:
             raise RuntimeError("down")
         on_request_start and on_request_start()
-        vi = "không " + text
+        vi = "Bản dịch: " + text
         on_token(vi)
         return vi
 
@@ -46,7 +46,10 @@ def go(stub, cold_runs=1, warm_runs=2, unload=ok_unload):
 def test_repeat_hits_and_calls_avoided():
     rows = go(Stub())
     s = memory_summary.summarize(rows)
-    assert s["hybrid_p2"]["hits"] > 0 and s["hybrid_p2"]["llm_calls"] == 0
+    # The stub is not real Vietnamese, so the stricter Phase 02.1 quality gate refuses entries whose
+    # modality/negation/tense it cannot see in the output. Those repeat as LLM calls (never cached).
+    refused = sum(1 for r in rows if r.get("phase") == "hybrid_p1" and r.get("commit") not in (None, "stored"))
+    assert s["hybrid_p2"]["hits"] > 0 and s["hybrid_p2"]["llm_calls"] == refused
     assert s["baseline_p2"]["llm_calls"] == len(SENTENCES) * 2
     assert s["repeat_hit_rate"] == pytest.approx(s["hybrid_p2"]["hits"] / s["hybrid_p2"]["n"], abs=1e-3)
     assert 0 < s["llm_calls_avoided"] < 1

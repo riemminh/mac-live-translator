@@ -110,12 +110,14 @@ def _lookup_ms(mem: TranslationMemory, text: str, ctx: str) -> tuple[float, bool
 
 def persistent(model: str, stored_a: dict[str, str], pairs: list, heldout: list[str], fx: dict,
                tmpdir: Path, repeats: int = 5, wait_s: float = 5.0) -> list[dict]:
-    """Store A sides, close, reopen the same SQLite file, then look up A (hit), B and held-out (miss)."""
+    """Store A sides (approved by the user: only verified entries persist), close, reopen the file, look up A (hit), B and held-out (miss)."""
     path = str(tmpdir / "memory.sqlite")
     errors: list[str] = []
     mem = TranslationMemory(model, persistent=PersistentMemory(path, model, errors.append))
     for text, vi in stored_a.items():
-        mem.commit(text, vi, ctx_of(text, fx), "full", mem.generation)
+        ctx = ctx_of(text, fx)
+        mem.commit(text, vi, ctx, "full", mem.generation)
+        mem.approve(text, ctx, "full")  # Phase 02.1: unverified entries stay session-only; persist only user-approved
     mem.close()
     mem2 = TranslationMemory(model, persistent=PersistentMemory(path, model, errors.append))
     a_texts = list(stored_a)

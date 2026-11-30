@@ -84,7 +84,7 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
     workers = [
         threading.Thread(
             target=guarded,
-            args=("ASR", lambda: run_asr_worker(cfg, blocks, scheduler, emit, stop, dropped, recent_final_en)),
+            args=("ASR", lambda: run_asr_worker(cfg, blocks, scheduler, emit, stop, dropped, recent_final_en, memory)),
             daemon=True,
         ),
         threading.Thread(

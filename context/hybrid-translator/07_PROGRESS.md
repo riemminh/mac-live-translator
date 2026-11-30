@@ -1,8 +1,8 @@
 # Progress tracker — cập nhật mỗi phase
 
-Baseline tham chiếu: `fcf33102a6878f55739e6f90eb31e4db97766f6d`. Feature branch: `refactor/hybrid-translator`. Phase 01 vẫn **BLOCKED-HARDWARE**. Phase 02 gate: **PASS** theo checklist (bằng unit test stub + benchmark engine thật); Mac smoke NOT RUN. Phase 03 chỉ sau khi user duyệt.
+Baseline tham chiếu: `fcf33102a6878f55739e6f90eb31e4db97766f6d`. Feature branch: `refactor/hybrid-translator`. Phase 01 vẫn **BLOCKED-HARDWARE**. Phase 02 gate: **PASS** theo checklist (unit test stub + benchmark engine thật); Mac smoke NOT RUN. Phase 02.1 (sửa review): xem dòng 02.1. Branch đã push lên `origin/refactor/hybrid-translator` (HEAD trước commit tích hợp 02.1: `dc3a46d`; sha cuối: `git log -1`). Phase 03 chỉ sau independent review và user approval.
 
-Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route BlackHole→Multi-Output thật, UI smoke, `main.py --list-devices`, cold n>=20 cho P95. Step 1 đã chạy: text baseline cold n=5, 1 smoke replay 35 s (`reports/phase02/S1_close_gaps.md`).
+Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route BlackHole→Multi-Output thật, UI smoke, route/thử âm thanh thật (`main.py --list-devices` đã chạy exit 0, thấy BlackHole 2ch và Multi-Output Device, xem `S1_close_gaps.md`), cold n>=20 cho P95. Step 1 đã chạy: text baseline cold n=5, 1 smoke replay 35 s (`reports/phase02/S1_close_gaps.md`).
 
 | Phase | Scope | Status | Evidence / commit | Review |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@ Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route
 | 02A | Lifecycle safety | PASS | `ef2f4d4`, fix `89f57a5`, `A_lifecycle.md`, `A_fixes.md` | RA: PASS WITH CONDITIONS, F1/F3 (+F2/F5 RA) sửa ở `89f57a5` |
 | 02B | Exact translation memory | PASS | `2eebea5`, bench `b15e8c2`, fix `e458d2b`, `B_exact_memory.md`, `B_fixes.md`, `BM_exact_benchmark.md` | RB: PASS WITH CONDITIONS, F1/F3/F4/F5/F6 sửa ở `e458d2b` |
 | 02 | Gate tích hợp (02A+02B) | PASS (checklist); Mac smoke NOT RUN | `reports/phase02/INT_gate.md` | integration owner; chờ user duyệt |
+| 02.1 | Sửa review: cache quality, verified-only persistence, lifecycle, finalization qua memory, wiring | PASS theo test/replay stub+thật; hardware/Qt/soak NOT RUN | `reports/phase021/{A_cache,B1_lifecycle,B2_integration,INT_gate}.md`, commit "phase021: integration, wiring, gate, progress" | chưa có review độc lập |
 | 03 | Focus/Mini/History UI | NOT STARTED | — | — |
 | 04 | Typed templates + preloaded | NOT STARTED | — | — |
 | 05 | Fast model qualification | NOT STARTED | — | — |
@@ -59,7 +60,7 @@ Allowed: NOT STARTED / IN PROGRESS / FAIL / BLOCKED-HARDWARE / BLOCKED / PASS / 
 - Next phase (only after gate accepted): Phase 02 only after user approval.
 
 ## Phase 02 log — Lifecycle safety + exact memory
-- Phase / HEAD before-after / date: Step 1 `ca42764`→`c5946b7`; 02A `c5946b7`→`ef2f4d4`→`89f57a5`; 02B `89f57a5`→`2eebea5`→`b15e8c2`→`e458d2b`; gate commit "phase02: integration gate and progress"; 2026-11-30. Chưa push.
+- Phase / HEAD before-after / date: Step 1 `ca42764`→`c5946b7`; 02A `c5946b7`→`ef2f4d4`→`89f57a5`; 02B `89f57a5`→`2eebea5`→`b15e8c2`→`e458d2b`; gate commit "phase02: integration gate and progress"; 2026-11-30. Đã push cùng nhánh ở bước 02.1.
 - Scope actually implemented: Step 1 (pytest, runner fix, replay runner, audio fixture); 02A session/revision/cancel/failure/EOF/no-spin/error hiển thị; 02B memory exact (session LRU, SQLite opt-in, writer async, JSON import/export, hook engine, nhãn tier). Không thêm model nhanh, template, fuzzy, embedding, UI mới.
 - Files added/modified/deleted: xem từng report trong `reports/phase02/`. Gate này: `benchmarks/memory_core.py` (dùng `is_ambiguous` của production để chọn context), `tests/test_memory_exchange.py` (câu mẫu dài hơn vì F3), `07_PROGRESS.md`, `INT_gate.md`, RA/RB reports. Không xóa file. Không sửa production.
 - Decisions / deviations / why: F3 (RB) coi câu <=4 từ hoặc mở đầu yes/no/okay... là mơ hồ, cần context. Benchmark fixture nay gọi chính `normalize.is_ambiguous` thay vì hằng số chép tay. `USE_CONTEXT=False` (ollama.py) là biện pháp tạm cho lỗi VI lặp câu cũ.
@@ -72,3 +73,16 @@ Allowed: NOT STARTED / IN PROGRESS / FAIL / BLOCKED-HARDWARE / BLOCKED / PASS / 
 - Rollback: `git revert` các commit `ef2f4d4..` theo thứ tự ngược; hoặc `memory_enabled=False` để về LLM-only.
 - Gate status / reviewer: PASS theo checklist `phases/02_EXACT_MEMORY_LIFECYCLE.md` (chi tiết `INT_gate.md`); reviewer RA, RB độc lập.
 - Next phase (only after gate accepted): Phase 03 only after user approval.
+
+## Phase 02.1 log — Review fixes
+- Phase / HEAD before-after / date: HEAD `dc3a46d` (A `821317a`/`dc3a46d`, B1, B2 `26fb855`/`29dfc2f`) -> commit "phase021: integration, wiring, gate, progress"; 2026-11-30. Đã push `origin/refactor/hybrid-translator` (không force, không đụng main).
+- Scope actually implemented: cache quality rules chặt hơn (đảo chủ ngữ, thêm/mất phủ định...), persistence chỉ cho entry đã verify (`approve()`), import/export có scope + validation; lifecycle (cancel speculative/reconcile, commit dưới lock, token-limit Ollama bị từ chối, dedup theo span); finalization qua `maybe_finalize` + `source_covered`; final VI cũ chỉ vào history. Integration: nối `memory` vào `execute_speculative_job` và `run_asr_worker`, `stop` vào `maybe_finalize` (reconcile_job, worker_jobs). Không Phase 03, không model/fuzzy/embedding/UI mới.
+- Files: `translation/{worker,worker_jobs,reconcile_job}.py`, `pipeline/live.py` (wiring); `benchmarks/memory_core.py`, `tests/test_run_memory.py` (fixture); mới `benchmarks/replay_check.py`, `tests/test_phase021_wiring.py`, `tests/test_replay_check.py`. Không xóa file.
+- Decisions: benchmark `persistent` nay gọi `approve()` (entry chưa verify chỉ ở session, không ghi đĩa). Stub của test_run_memory không còn thêm "không" (bị luật phủ định từ chối); câu bị luật từ chối được tính là LLM call lặp, không cache.
+- Commands: `uv sync --locked` 0; compileall (danh sách AGENTS.md) 0; `pytest -q` **248 passed** (trước tích hợp 237 passed + 3 fail test_run_memory); `git diff --check` 0; không .py nào >200 dòng.
+- Mac smoke: NOT RUN (BlackHole thật, Qt thật, soak, RSS/CPU).
+- Replay (35 s, 1 lần, Ollama `translategemma:4b`, AC): `benchmarks/out/replay_20261130_141135_7b660496.jsonl` so với `replay_20261130_112936_a9b3ef8f.jsonl` (giữ nguyên). Tỉ lệ từ VI/EN id 3,4,6,7: cũ 3.43/3.92/4.09/6.17 -> mới 1.29/1.38/1.55/1.42; `benchmarks.replay_check`: cũ LEAK, mới no leak. Rò câu trước: đã hết trong lần chạy này (n=1, chưa lặp). Còn lỗi chất lượng: id 4 "cập nhật Vui lòng cung cấp tài liệu", id 6 thiếu một phần, id 7 "hoàn thành hoàn thành" (ghép fragment).
+- Benchmark: không chạy lại full/cold matrix/15 phút. `run_memory` thật không chạy lại ở 02.1 (NOT RUN, số 02 giữ nguyên nhưng chạy trước luật cache chặt hơn nên hit rate hiện nay thấp hơn).
+- Risks / giới hạn: luật chất lượng là heuristic, có thể từ chối quá tay (modality/negation/tense) và vẫn bỏ lọt lỗi; chưa kiểm chứng Qt thật, phần cứng, soak; kiểm tra queue-full còn ở hai chỗ; wiring test cho `live.py`, `worker_jobs`, `segmentation` kiểm bằng nguồn (inspect), không chạy luồng thật; replay n=1.
+- Rollback: `git revert` commit tích hợp; `memory_enabled=False` về LLM-only.
+- Next: Phase 03 only after independent review and user approval.

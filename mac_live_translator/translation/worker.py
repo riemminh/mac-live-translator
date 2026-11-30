@@ -44,7 +44,7 @@ def run_translation_worker(
                 execute_fragment_job(cfg, scheduler, seg, frag, emit, stop, dropped, recent_final_en, speech_pipe, memory)
             elif kind == "speculative":
                 try:
-                    execute_speculative_job(cfg, scheduler, payload, emit, stop)
+                    execute_speculative_job(cfg, scheduler, payload, emit, stop, memory)
                 finally:
                     with scheduler.cv:
                         if scheduler.active_speculative_cancel is payload.cancel_event:

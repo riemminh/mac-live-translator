@@ -42,7 +42,7 @@ def execute_reconcile_job(
         if cancel.is_set():
             return
         emit("translation_delayed", {"id": seg.id, "reason": f"reconciliation failed: {exc}"})
-        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory)
+        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory, stop=stop)
         return
     with scheduler.cv:
         if cancel.is_set():
@@ -52,4 +52,4 @@ def execute_reconcile_job(
             f.status = "done"
     trace(emit, seg, "reconciliation_done")
     maybe_finalize(seg, scheduler, recent_final_en, emit, reconciled_text=rec_result, speech_pipe=speech_pipe,
-                   memory=memory, tier=hit.tier if hit else "llm")
+                   memory=memory, tier=hit.tier if hit else "llm", stop=stop)

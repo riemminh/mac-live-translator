@@ -160,4 +160,4 @@ def execute_fragment_job(
                 trace(emit, seg, "reconciliation_queued", queue_size=len(scheduler.low_jobs))
                 scheduler.cv.notify()
     else:
-        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory)
+        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory, stop=stop)
