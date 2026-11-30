@@ -22,8 +22,28 @@ from mac_live_translator.translation.models import Segment
 from mac_live_translator.translation.policy import UNSAFE_ENDINGS, is_filler
 from mac_live_translator.translation.speculative import select_speculative_candidate
 
+MIN_FRAGMENT_WORDS = 8  # stable words before a mid-sentence fragment is translated (was 4; Phase 06 L3, A/B this)
+
 if TYPE_CHECKING:
     from mac_live_translator.translation.scheduler import TranslationScheduler
+
+
+def fragment_candidate(pending: list[str]) -> list[str] | None:
+    """Stable words to translate now as a mid-sentence fragment, or None to wait for more."""
+    if len(pending) < MIN_FRAGMENT_WORDS:
+        return None
+    cut = min(len(pending), max(8, MIN_FRAGMENT_WORDS))
+    boundaries = [i + 1 for i, w in enumerate(pending[:cut])
+                  if i >= MIN_FRAGMENT_WORDS - 1 and w.endswith((",", ";", ":", ".", "?", "!"))]
+    if boundaries:
+        cut = boundaries[-1]
+    elif cut == len(pending) and not pending[-1].endswith((".", "?", "!")):
+        cut -= 1
+    while cut > 0 and key(pending[cut - 1]) in UNSAFE_ENDINGS:
+        cut -= 1
+    if cut >= MIN_FRAGMENT_WORDS and len({key(w) for w in pending[:cut]}) >= 3:
+        return pending[:cut]
+    return None
 
 
 def run_asr_worker(
@@ -91,18 +111,7 @@ def run_asr_worker(
             prefix = scheduler.committed_words(seg)
         pending = stable_words[len(prefix):]
 
-        candidate = None
-        if len(pending) >= 4:
-            cut = min(len(pending), 8)
-            boundaries = [i + 1 for i, w in enumerate(pending[:cut]) if i >= 3 and w.endswith((",", ";", ":", ".", "?", "!"))]
-            if boundaries:
-                cut = boundaries[-1]
-            elif cut == len(pending) and not pending[-1].endswith((".", "?", "!")):
-                cut -= 1
-            while cut > 0 and key(pending[cut - 1]) in UNSAFE_ENDINGS:
-                cut -= 1
-            if cut >= 4 and len({key(w) for w in pending[:cut]}) >= 3:
-                candidate = pending[:cut]
+        candidate = fragment_candidate(pending)
 
         if candidate:
             trace(emit, seg, "eligible", stable_wait=now - seg.stable_since)
