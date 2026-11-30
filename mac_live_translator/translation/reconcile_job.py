@@ -11,7 +11,7 @@ from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.cancel import SegmentCancel, job_cancel
 from mac_live_translator.translation.models import Segment
-from mac_live_translator.translation.ollama import TranslationCancelled, translate_stream
+from mac_live_translator.translation.envit5 import TranslationCancelled, translate_stream
 from mac_live_translator.translation.reconcile import maybe_finalize
 from mac_live_translator.translation.scheduler import TranslationScheduler
 
