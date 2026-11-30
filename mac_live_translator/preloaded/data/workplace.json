@@ -1,0 +1,330 @@
+{
+ "schema_version": 1,
+ "pack_version": 1,
+ "domain": "workplace",
+ "title": "Workplace",
+ "entries": [
+  {
+   "en": "Let's get started.",
+   "vi": "Chúng ta bắt đầu thôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's begin the meeting.",
+   "vi": "Chúng ta hãy bắt đầu cuộc họp.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thanks for joining the meeting.",
+   "vi": "Cảm ơn mọi người vì sự tham gia cuộc họp.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Is everyone here?",
+   "vi": "Mọi người có mặt đủ chưa?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can everyone see my screen?",
+   "vi": "Mọi người có thể thấy màn hình của tôi không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me share my screen.",
+   "vi": "Để tôi chia sẻ màn hình.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you share your screen?",
+   "vi": "Bạn có thể chia sẻ màn hình của bạn không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please mute your microphone.",
+   "vi": "Vui lòng tắt micro của bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "You are on mute.",
+   "vi": "Bạn đang tắt tiếng.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Your audio is breaking up.",
+   "vi": "Âm thanh của bạn bị ngắt quãng.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you turn on your camera?",
+   "vi": "Bạn có thể bật camera lên không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me send you the link.",
+   "vi": "Để tôi gửi cho bạn đường dẫn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will send the notes after the meeting.",
+   "vi": "Tôi sẽ gửi ghi chú sau cuộc họp.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will follow up by email.",
+   "vi": "Tôi sẽ theo dõi lại qua email.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's schedule a follow-up meeting.",
+   "vi": "Chúng ta hãy lên lịch một cuộc họp tiếp theo.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's move on to the next topic.",
+   "vi": "Chúng ta hãy chuyển sang chủ đề tiếp theo.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me summarize.",
+   "vi": "Để tôi tóm tắt lại.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Does anyone have questions?",
+   "vi": "Có ai có câu hỏi không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Who is responsible for this?",
+   "vi": "Ai chịu trách nhiệm về việc này?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Who will take this task?",
+   "vi": "Ai sẽ nhận nhiệm vụ này?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will take care of it.",
+   "vi": "Tôi sẽ lo việc đó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will take this task.",
+   "vi": "Tôi sẽ nhận nhiệm vụ này.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We need more information.",
+   "vi": "Chúng ta cần thêm thông tin.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We need to discuss this further.",
+   "vi": "Chúng ta cần thảo luận thêm về việc này.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We don't have enough time.",
+   "vi": "Chúng ta không có đủ thời gian.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We are running out of time.",
+   "vi": "Chúng ta sắp hết thời gian.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What is the status of this task?",
+   "vi": "Tình trạng của nhiệm vụ này thế nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Is this task blocked?",
+   "vi": "Nhiệm vụ này có đang bị chặn không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I need your approval.",
+   "vi": "Tôi cần bạn phê duyệt.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Could you review this document?",
+   "vi": "Bạn có thể xem lại tài liệu này không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Could you send me the report?",
+   "vi": "Bạn có thể gửi cho tôi bản báo cáo không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will update the document.",
+   "vi": "Tôi sẽ cập nhật tài liệu.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please keep me updated.",
+   "vi": "Vui lòng cập nhật tình hình cho tôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please let me know.",
+   "vi": "Vui lòng cho tôi biết.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will let you know.",
+   "vi": "Tôi sẽ cho bạn biết.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "That works for me.",
+   "vi": "Cách đó phù hợp với tôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "That doesn't work for me.",
+   "vi": "Cách đó không phù hợp với tôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am not available then.",
+   "vi": "Lúc đó tôi không rảnh.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am available.",
+   "vi": "Tôi đang rảnh.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's discuss this offline.",
+   "vi": "Chúng ta hãy thảo luận việc này riêng sau.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I think we need a decision.",
+   "vi": "Tôi nghĩ chúng ta cần một quyết định.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's make a decision.",
+   "vi": "Chúng ta hãy đưa ra quyết định.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "That is out of scope.",
+   "vi": "Việc đó nằm ngoài phạm vi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thanks everyone, that's all for today.",
+   "vi": "Cảm ơn mọi người, hôm nay đến đây thôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thank you all for your time.",
+   "vi": "Cảm ơn tất cả mọi người vì thời gian.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I have to leave the meeting now.",
+   "vi": "Tôi phải rời cuộc họp ngay bây giờ.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  }
+ ]
+}

@@ -1,0 +1,316 @@
+{
+ "schema_version": 1,
+ "pack_version": 1,
+ "domain": "interview",
+ "title": "English interview practice",
+ "entries": [
+  {
+   "en": "Thank you for having me.",
+   "vi": "Cảm ơn sự tiếp đón của bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thank you for the opportunity.",
+   "vi": "Cảm ơn bạn vì cơ hội này.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thank you for your time.",
+   "vi": "Cảm ơn thời gian của bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Tell me about yourself.",
+   "vi": "Hãy giới thiệu về bản thân bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me introduce myself.",
+   "vi": "Để tôi tự giới thiệu.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Why do you want this job?",
+   "vi": "Vì sao bạn muốn công việc này?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Why do you want to join our company?",
+   "vi": "Vì sao bạn muốn gia nhập công ty chúng tôi?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What are your strengths?",
+   "vi": "Điểm mạnh của bạn là gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What are your weaknesses?",
+   "vi": "Điểm yếu của bạn là gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What is your greatest achievement?",
+   "vi": "Thành tựu lớn nhất của bạn là gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Why did you leave your last job?",
+   "vi": "Vì sao bạn rời công việc trước?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What are you looking for in a new role?",
+   "vi": "Bạn đang tìm kiếm điều gì ở vai trò mới?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you describe a challenge you faced?",
+   "vi": "Bạn có thể mô tả một thử thách mà bạn đã gặp không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you give me an example?",
+   "vi": "Bạn có thể cho tôi một ví dụ không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Could you tell me more about that?",
+   "vi": "Bạn có thể cho tôi biết thêm về điều đó không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "How do you handle pressure?",
+   "vi": "Bạn xử lý áp lực như thế nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "How do you handle conflict?",
+   "vi": "Bạn xử lý xung đột như thế nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "How do you work in a team?",
+   "vi": "Bạn làm việc nhóm như thế nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "How do you stay organized?",
+   "vi": "Bạn giữ mọi thứ ngăn nắp bằng cách nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What motivates you?",
+   "vi": "Điều gì tạo động lực cho bạn?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Where do you see yourself in the future?",
+   "vi": "Bạn thấy mình ở đâu trong tương lai?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Do you have any questions for us?",
+   "vi": "Bạn có câu hỏi nào cho chúng tôi không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I have a question about the role.",
+   "vi": "Tôi có một câu hỏi về vai trò này.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What does a typical day look like?",
+   "vi": "Một ngày làm việc điển hình trông như thế nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What are the next steps?",
+   "vi": "Các bước tiếp theo là gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "When can I expect to hear back?",
+   "vi": "Khi nào tôi có thể nhận được phản hồi?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am very interested in this position.",
+   "vi": "Tôi rất quan tâm đến vị trí này.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I enjoy working with other people.",
+   "vi": "Tôi thích làm việc với người khác.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I enjoy solving difficult problems.",
+   "vi": "Tôi thích giải quyết các vấn đề khó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I learn new things quickly.",
+   "vi": "Tôi học những điều mới rất nhanh.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I take responsibility for my work.",
+   "vi": "Tôi chịu trách nhiệm về công việc của mình.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am a team player.",
+   "vi": "Tôi là người làm việc nhóm tốt.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am always willing to learn.",
+   "vi": "Tôi luôn sẵn sàng học hỏi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I would like to learn more about the team.",
+   "vi": "Tôi muốn tìm hiểu thêm về đội ngũ.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am looking forward to hearing from you.",
+   "vi": "Tôi mong sớm nhận được phản hồi từ bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am not familiar with that.",
+   "vi": "Tôi không quen thuộc với điều đó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me think for a moment.",
+   "vi": "Để tôi suy nghĩ một lát.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Could you rephrase the question?",
+   "vi": "Bạn có thể diễn đạt lại câu hỏi không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "That is a great question.",
+   "vi": "Đó là một câu hỏi rất hay.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I made a mistake and I learned from it.",
+   "vi": "Tôi đã mắc một sai lầm và tôi đã rút ra bài học từ đó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We worked together to solve the problem.",
+   "vi": "Chúng tôi đã cùng nhau giải quyết vấn đề.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I communicate clearly with my team.",
+   "vi": "Tôi giao tiếp rõ ràng với nhóm của mình.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "It was a pleasure to meet you.",
+   "vi": "Thật hân hạnh khi đã được gặp bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will send you my portfolio.",
+   "vi": "Tôi sẽ gửi bạn hồ sơ năng lực của tôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  }
+ ]
+}

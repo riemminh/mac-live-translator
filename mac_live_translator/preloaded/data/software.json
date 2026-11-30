@@ -1,0 +1,351 @@
+{
+ "schema_version": 1,
+ "pack_version": 1,
+ "domain": "software",
+ "title": "Software development",
+ "entries": [
+  {
+   "en": "Let's start the standup.",
+   "vi": "Chúng ta bắt đầu buổi standup nhé.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What did you work on yesterday?",
+   "vi": "Hôm qua bạn đã làm việc gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What are you working on today?",
+   "vi": "Hôm nay bạn đang làm việc gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Do you have any blockers?",
+   "vi": "Bạn có vướng mắc nào không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I have no blockers.",
+   "vi": "Tôi không có vướng mắc nào.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am blocked by the API team.",
+   "vi": "Tôi đang bị nhóm API chặn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I fixed the bug.",
+   "vi": "Tôi đã sửa lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am fixing the bug.",
+   "vi": "Tôi đang sửa lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will fix the bug.",
+   "vi": "Tôi sẽ sửa lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I can reproduce the bug.",
+   "vi": "Tôi có thể tái hiện lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I can't reproduce the bug.",
+   "vi": "Tôi không thể tái hiện lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We found the root cause.",
+   "vi": "Chúng tôi đã tìm ra nguyên nhân gốc.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you open a pull request?",
+   "vi": "Bạn có thể mở một pull request không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I opened a pull request.",
+   "vi": "Tôi đã mở một pull request.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please review my pull request.",
+   "vi": "Vui lòng xem lại pull request của tôi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The pull request is ready for review.",
+   "vi": "Pull request đã sẵn sàng để xem xét.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I left some comments on your pull request.",
+   "vi": "Tôi đã để lại vài bình luận trên pull request của bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's merge it.",
+   "vi": "Chúng ta hãy merge nó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The build is failing.",
+   "vi": "Bản build đang bị lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The build passed.",
+   "vi": "Bản build đã chạy thành công.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The tests are failing.",
+   "vi": "Các bài kiểm thử đang bị lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "All tests passed.",
+   "vi": "Tất cả bài kiểm thử đã thành công.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will add a test for that.",
+   "vi": "Tôi sẽ thêm một bài kiểm thử cho việc đó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We need to write more tests.",
+   "vi": "Chúng ta cần viết thêm kiểm thử.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's deploy to staging first.",
+   "vi": "Chúng ta hãy triển khai lên staging trước.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We will deploy to production tomorrow.",
+   "vi": "Chúng ta sẽ triển khai lên production vào ngày mai.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The deployment failed.",
+   "vi": "Lần triển khai đã thất bại.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The deployment was successful.",
+   "vi": "Lần triển khai đã thành công.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We need to roll back the release.",
+   "vi": "Chúng ta cần rollback bản phát hành.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Is the service down?",
+   "vi": "Dịch vụ có đang ngừng hoạt động không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The service is back up.",
+   "vi": "Dịch vụ hoạt động trở lại.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me check the logs.",
+   "vi": "Để tôi kiểm tra log.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will check the logs.",
+   "vi": "Tôi sẽ kiểm tra log.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We should add more logging.",
+   "vi": "Chúng ta nên thêm log.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We should refactor this code.",
+   "vi": "Chúng ta nên tái cấu trúc đoạn mã này.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "This code is hard to read.",
+   "vi": "Đoạn mã này khó đọc.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We need to fix the technical debt.",
+   "vi": "Chúng ta cần xử lý nợ kỹ thuật.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you pull the latest changes?",
+   "vi": "Bạn có thể pull các thay đổi mới nhất không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I pushed my changes.",
+   "vi": "Tôi đã push các thay đổi của mình.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "There is a merge conflict.",
+   "vi": "Có một xung đột merge.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's plan the next sprint.",
+   "vi": "Chúng ta hãy lên kế hoạch cho sprint tiếp theo.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's review the sprint backlog.",
+   "vi": "Chúng ta hãy xem lại backlog của sprint.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The task is not finished yet.",
+   "vi": "Nhiệm vụ này vẫn chưa xong.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The feature is ready to ship.",
+   "vi": "Tính năng đã sẵn sàng để phát hành.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The documentation needs an update.",
+   "vi": "Tài liệu cần được cập nhật.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "We need to improve performance.",
+   "vi": "Chúng ta cần cải thiện hiệu năng.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "The database is slow.",
+   "vi": "Cơ sở dữ liệu đang chậm.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I will write the documentation.",
+   "vi": "Tôi sẽ viết tài liệu.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's do a code review.",
+   "vi": "Chúng ta hãy làm code review.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  }
+ ]
+}

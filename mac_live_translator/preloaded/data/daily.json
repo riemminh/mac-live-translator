@@ -1,0 +1,330 @@
+{
+ "schema_version": 1,
+ "pack_version": 1,
+ "domain": "daily",
+ "title": "Daily conversation",
+ "entries": [
+  {
+   "en": "Good afternoon.",
+   "vi": "Chào buổi chiều.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Good evening.",
+   "vi": "Chào buổi tối.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Nice to meet you.",
+   "vi": "Rất vui được gặp bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "It's nice to see you again.",
+   "vi": "Thật vui khi được gặp lại bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "How are you today?",
+   "vi": "Hôm nay bạn thế nào?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thank you very much.",
+   "vi": "Cảm ơn bạn rất nhiều.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thank you for your help.",
+   "vi": "Cảm ơn sự giúp đỡ của bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Thanks for waiting.",
+   "vi": "Cảm ơn sự chờ đợi của bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "You're welcome.",
+   "vi": "Không có gì.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I'm sorry.",
+   "vi": "Tôi xin lỗi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I'm sorry I'm late.",
+   "vi": "Tôi xin lỗi vì đến muộn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Excuse me.",
+   "vi": "Xin lỗi, cho tôi hỏi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Could you repeat that?",
+   "vi": "Bạn có thể nhắc lại điều đó không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Could you speak more slowly?",
+   "vi": "Bạn có thể nói chậm hơn không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can you hear me?",
+   "vi": "Bạn có thể nghe thấy tôi không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I can hear you.",
+   "vi": "Tôi có thể nghe thấy bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I can't hear you.",
+   "vi": "Tôi không thể nghe thấy bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I don't understand.",
+   "vi": "Tôi không hiểu.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I understand.",
+   "vi": "Tôi hiểu.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I don't know.",
+   "vi": "Tôi không biết.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please wait a moment.",
+   "vi": "Xin vui lòng chờ một lát.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please come in.",
+   "vi": "Xin mời vào.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Please sit down.",
+   "vi": "Xin mời ngồi.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Have a nice day.",
+   "vi": "Chúc bạn một ngày tốt lành.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Have a good weekend.",
+   "vi": "Chúc bạn cuối tuần vui vẻ.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Take care.",
+   "vi": "Bạn giữ gìn sức khỏe nhé.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "See you later.",
+   "vi": "Hẹn gặp lại bạn sau.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Goodbye.",
+   "vi": "Tạm biệt.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Welcome.",
+   "vi": "Chào mừng bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Congratulations.",
+   "vi": "Chúc mừng bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Good luck.",
+   "vi": "Chúc bạn may mắn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What do you mean?",
+   "vi": "Ý bạn là gì?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "What do you think?",
+   "vi": "Bạn nghĩ sao?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Where are you from?",
+   "vi": "Bạn đến từ đâu?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Can I ask you a question?",
+   "vi": "Tôi có thể hỏi bạn một câu được không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I'm not sure what you mean.",
+   "vi": "Tôi không chắc ý bạn là gì.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I agree with you.",
+   "vi": "Tôi đồng ý với bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I don't agree with you.",
+   "vi": "Tôi không đồng ý với bạn.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "That is a good idea.",
+   "vi": "Đó là một ý tưởng hay.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I am happy to help.",
+   "vi": "Tôi sẵn lòng giúp đỡ.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "I need some help.",
+   "vi": "Tôi cần một chút giúp đỡ.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Do you need any help?",
+   "vi": "Bạn có cần giúp đỡ gì không?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let me think about it.",
+   "vi": "Để tôi suy nghĩ về việc đó.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Let's take a short break.",
+   "vi": "Chúng ta hãy nghỉ giải lao một chút.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Sorry to keep you waiting.",
+   "vi": "Xin lỗi vì làm bạn chờ lâu.",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  },
+  {
+   "en": "Is everything okay?",
+   "vi": "Mọi thứ ổn chứ?",
+   "context_independent": true,
+   "provenance": "curated",
+   "source": "authored-by-project"
+  }
+ ]
+}
