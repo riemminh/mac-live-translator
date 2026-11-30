@@ -22,7 +22,9 @@ English → Vietnamese live translation, **local-only**, for 1-1 meetings on mac
 - **Tests**: unit tests (pytest) are required for new functionality and the benchmark runner. Tests must not need Ollama, Whisper or audio hardware (stub them).
 - Do not claim hardware runs unless actually executed on macOS.
 
-## Verification (run before finishing)
+## Verification
+
+Full gate (integration owner, at each phase gate; a solo agent runs it before finishing):
 
 ```bash
 uv sync --locked
@@ -32,7 +34,9 @@ uv run --locked python -m pytest -q
 git diff --check
 ```
 
+Workers run only targeted tests (`uv run --locked python -m pytest -q tests/<file>`) plus `git diff --check`.
 Do not run `compileall .`: it walks `.venv` and fails on PySide6 templates.
+Crew roles, test and benchmark scheduling: `.kiro/steering/`.
 
 ## Git
 
