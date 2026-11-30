@@ -25,19 +25,19 @@ def test_normalization_is_conservative():
 
 def test_exact_hit_and_miss():
     m = mem()
-    store(m, "We ship today.", "Hôm nay chúng tôi giao hàng.")
-    assert m.lookup("We  ship today.").vi == "Hôm nay chúng tôi giao hàng."
-    assert m.lookup("We ship today.").tier == "session_exact"
-    assert m.lookup("We ship tomorrow.") is None
+    store(m, "We ship the release today.", "Hôm nay chúng tôi giao hàng.")
+    assert m.lookup("We  ship the release today.").vi == "Hôm nay chúng tôi giao hàng."
+    assert m.lookup("We ship the release today.").tier == "session_exact"
+    assert m.lookup("We ship the release tomorrow.") is None
 
 
 @pytest.mark.parametrize("a,b,va,vb", [
-    ("I can do it.", "I can't do it.", "Tôi có thể làm.", "Tôi không thể làm."),
-    ("You called me.", "I called you.", "Bạn gọi tôi.", "Tôi gọi bạn."),
-    ("We need 15 licenses.", "We need 50 licenses.", "Cần 15 giấy phép.", "Cần 50 giấy phép."),
-    ("John owns it.", "Peter owns it.", "John sở hữu nó.", "Peter sở hữu nó."),
+    ("I can do it for you.", "I can't do it for you.", "Tôi có thể làm.", "Tôi không thể làm."),
+    ("You called me again yesterday.", "I called you again yesterday.", "Bạn gọi tôi.", "Tôi gọi bạn."),
+    ("We need 15 licenses now.", "We need 50 licenses now.", "Cần 15 giấy phép.", "Cần 50 giấy phép."),
+    ("John owns it for sure.", "Peter owns it for sure.", "John sở hữu nó.", "Peter sở hữu nó."),
     ("We meet at 3 PM.", "We meet at 3 AM.", "Họp lúc 3 giờ chiều.", "Họp lúc 3 giờ sáng."),
-    ("I finished it.", "I will finish it.", "Tôi đã xong.", "Tôi sẽ xong."),
+    ("I finished it all yesterday.", "I will finish it all yesterday.", "Tôi đã xong.", "Tôi sẽ xong."),
 ])
 def test_near_miss_pairs_never_collide(a, b, va, vb):
     m = mem()
@@ -67,15 +67,15 @@ def test_curated_is_context_independent_only_when_explicit():
 
 def test_model_namespace_isolated():
     a, b = mem(), TranslationMemory("other")
-    store(a, "We ship today.", "Hôm nay giao hàng.")
-    assert b.lookup("We ship today.") is None
-    assert scope_for("We ship today.", "x") == ""
+    store(a, "We ship the release today.", "Hôm nay giao hàng.")
+    assert b.lookup("We ship the release today.") is None
+    assert scope_for("We ship the release today.", "x") == ""
 
 
 @pytest.mark.parametrize("en,vi,why", [
-    ("We ship today.", "", "empty"),
-    ("We ship today.", "<think>x</think> Giao", "unexpected markup"),
-    ("We ship today.", "x" * 1001, "too long"),
+    ("We ship the release today.", "", "empty"),
+    ("We ship the release today.", "<think>x</think> Giao", "unexpected markup"),
+    ("We ship the release today.", "x" * 1001, "too long"),
     ("This is a long English sentence here.", "Ok", "length ratio"),
     ("We ship today", "we ship today.", "untranslated copy"),
     ("We need 15 licenses.", "Cần 50 giấy phép.", "number mismatch"),
@@ -95,39 +95,39 @@ def test_quality_passes_good_pair():
 
 def test_lru_cap_and_eviction_order():
     m = mem(cap=2)
-    store(m, "One thing here.", "Một việc ở đây.")
-    store(m, "Two things here.", "Hai việc ở đây.")
-    m.lookup("One thing here.")  # refresh one
-    store(m, "Three things here.", "Ba việc ở đây.")
+    store(m, "One thing is right here.", "Một việc ở đây.")
+    store(m, "Two things are right here.", "Hai việc ở đây.")
+    m.lookup("One thing is right here.")  # refresh one
+    store(m, "Three things are right here.", "Ba việc ở đây.")
     assert len(m.session) == 2
-    assert m.lookup("Two things here.") is None
-    assert m.lookup("One thing here.") is not None
+    assert m.lookup("Two things are right here.") is None
+    assert m.lookup("One thing is right here.") is not None
 
 
 def test_user_verified_precedence_and_never_overwritten():
     m = mem()
-    assert m.verify("We ship today.", "Hôm nay chúng tôi giao hàng (đã duyệt).", "x")
-    store(m, "We ship today.", "Bản dịch máy khác.")
-    hit = m.lookup("We ship today.")
+    assert m.verify("We ship the release today.", "Hôm nay chúng tôi giao hàng (đã duyệt).", "x")
+    store(m, "We ship the release today.", "Bản dịch máy khác.")
+    hit = m.lookup("We ship the release today.")
     assert hit.level == "user_verified" and "đã duyệt" in hit.vi
-    m.verify("We ship today.", "Bản người dùng mới.")  # equal level: first write kept, deterministic
-    assert "đã duyệt" in m.lookup("We ship today.").vi
+    m.verify("We ship the release today.", "Bản người dùng mới.")  # equal level: first write kept, deterministic
+    assert "đã duyệt" in m.lookup("We ship the release today.").vi
 
 
 def test_guard_checked_beats_model_generated():
     from mac_live_translator.memory.entry import Entry, MODEL_GENERATED
     m = mem()
-    key = m._key("We ship today.", "full", "")
+    key = m._key("We ship the release today.", "full", "")
     m.session.put(Entry(key, "máy", MODEL_GENERATED))
-    store(m, "We ship today.", "Hôm nay chúng tôi giao hàng.")
-    assert m.lookup("We ship today.").level == "guard_checked"
+    m.session.put(Entry(key, "kiểm tra", "guard_checked"))
+    assert m.lookup("We ship the release today.").level == "guard_checked"
 
 
 def test_session_reset_clears_and_fences_inflight_commit():
     m = mem()
     gen = m.generation
-    store(m, "We ship today.", "Hôm nay giao hàng.")
+    store(m, "We ship the release today.", "Hôm nay giao hàng.")
     m.reset_session()
-    assert m.lookup("We ship today.") is None
+    assert m.lookup("We ship the release today.") is None
     assert m.commit("We ship tonight.", "Tối nay giao hàng.", "", "full", gen) == "stale generation"
     assert m.lookup("We ship tonight.") is None

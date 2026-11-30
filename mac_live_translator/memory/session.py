@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from collections import OrderedDict
 
-from mac_live_translator.memory.entry import Entry, Key, replaces
+from mac_live_translator.memory.entry import USER_VERIFIED, Entry, Key, replaces
 
 DEFAULT_CAP = 2000
 
@@ -36,8 +36,16 @@ class LruMemory:
             self._items[entry.key] = entry
             self._items.move_to_end(entry.key)
             while len(self._items) > self.cap:
-                self._items.popitem(last=False)
+                self._evict()
             return True
+
+    def _evict(self) -> None:
+        """Drop the oldest entry that is not user_verified; the oldest verified one only if all are."""
+        for key, old in self._items.items():
+            if old.level != USER_VERIFIED:
+                del self._items[key]
+                return
+        self._items.popitem(last=False)
 
     def clear(self) -> None:
         with self._lock:

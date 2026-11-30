@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import os
+import threading
 from dataclasses import dataclass
 from typing import Callable
 
 from mac_live_translator.memory.entry import (
-    GUARD_CHECKED, POLICY_VERSION, RANK, USER_VERIFIED, Entry, Key,
+    MODEL_GENERATED, POLICY_VERSION, RANK, USER_VERIFIED, Entry, Key,
 )
 from mac_live_translator.memory.normalize import CURATED_SCOPE, normalize, scope_for
 from mac_live_translator.memory.persistent import PersistentMemory
@@ -33,6 +34,7 @@ class TranslationMemory:
         self.session = LruMemory(session_cap)
         self.persistent = persistent
         self.generation = 0
+        self._lock = threading.RLock()  # one lock for generation bumps and check-then-put
         self.closed = False
 
     def _key(self, text: str, kind: str, scope: str) -> Key:
@@ -66,10 +68,13 @@ class TranslationMemory:
         scope = scope_for(normalize(text), context)
         if scope is None:
             return "ambiguous without context"
-        entry = Entry(self._key(text, kind, scope), normalize(vi), GUARD_CHECKED)
-        self.session.put(entry)
-        if kind == "full" and self.persistent is not None:  # only a completed full final is persisted
-            self.persistent.put(entry, self.persistent.generation)
+        entry = Entry(self._key(text, kind, scope), normalize(vi), MODEL_GENERATED)
+        with self._lock:
+            if self.closed or gen != self.generation:
+                return "stale generation"
+            self.session.put(entry)
+            if kind == "full" and self.persistent is not None:  # only a completed full final is persisted
+                self.persistent.put(entry, self.persistent.generation)
         return "stored"
 
     def verify(self, text: str, vi: str, context: str = "", curated: bool = False) -> bool:
@@ -78,31 +83,36 @@ class TranslationMemory:
         if scope is None or not normalize(text) or not normalize(vi):
             return False
         entry = Entry(self._key(text, "full", scope), normalize(vi), USER_VERIFIED, "user")
-        self.session.put(entry)
-        if self.persistent is not None:
-            self.persistent.put(entry, self.persistent.generation)
+        with self._lock:
+            self.session.put(entry)
+            if self.persistent is not None:
+                self.persistent.put(entry, self.persistent.generation)
         return True
 
     def reset_session(self) -> None:
         """New session: forget session entries and invalidate in-flight commits."""
-        self.generation += 1
-        self.session.clear()
+        with self._lock:
+            self.generation += 1
+            self.session.clear()
 
     def clear_persistent(self) -> None:
         """Forget persisted entries (logical delete) and fence in-flight commits."""
-        self.generation += 1
-        if self.persistent is not None:
-            self.persistent.clear()
+        with self._lock:
+            self.generation += 1
+            if self.persistent is not None:
+                self.persistent.clear()
 
     def disable_persistent(self) -> None:
         """Opt out: stop reads/writes, purge the RAM index. Rows already on disk remain until clear."""
-        self.generation += 1
-        if self.persistent is not None:
-            self.persistent.disable()
+        with self._lock:
+            self.generation += 1
+            if self.persistent is not None:
+                self.persistent.disable()
 
     def close(self) -> None:
-        self.closed = True
-        self.generation += 1
+        with self._lock:
+            self.closed = True
+            self.generation += 1
         if self.persistent is not None:
             self.persistent.stop()
 

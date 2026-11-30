@@ -8,7 +8,7 @@ from mac_live_translator.memory.persistent import PersistentMemory
 from mac_live_translator.memory.store import Store
 from tests.test_lifecycle_support import Events, wait_for
 
-EN, VI = "We ship today.", "Hôm nay chúng tôi giao hàng."
+EN, VI = "We ship the release today.", "Hôm nay chúng tôi giao hàng."
 
 
 def open_mem(path, errors=None, **kw):
@@ -40,12 +40,12 @@ def test_restart_reloads_full_final_but_not_fragments(tmp_path):
     db = tmp_path / "app" / "memory.db"
     m = open_mem(db)
     commit_full(m)
-    assert m.commit("We ship the build", "Chúng tôi giao bản dựng", "", "fragment", m.generation) == "stored"
+    assert m.commit("We ship the build today", "Chúng tôi giao bản dựng", "", "fragment", m.generation) == "stored"
     m.close()
     m2 = open_mem(db)
     assert wait_for(lambda: m2.lookup(EN, kinds=("full",)) is not None)
     assert m2.lookup(EN).tier == "persistent_exact"
-    assert m2.lookup("We ship the build") is None  # fragments are session-only
+    assert m2.lookup("We ship the build today") is None  # fragments are session-only
     m2.close()
     assert oct(db.stat().st_mode & 0o777) == "0o600"
 

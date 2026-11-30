@@ -25,7 +25,7 @@ def check_quality(en: str, vi: str) -> str | None:
         return "length ratio"
     if len(en.split()) >= 2 and low.strip(" .!?") == en.casefold().strip(" .!?"):
         return "untranslated copy"
-    if sorted(_NUM.findall(en)) != sorted(_NUM.findall(vi)):
+    if _NUM.findall(en) != _NUM.findall(vi):
         return "number mismatch"
     if _NEG_EN.search(en) and not any(w in low for w in _NEG_VI):
         return "negation lost"

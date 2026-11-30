@@ -10,7 +10,7 @@ from mac_live_translator.translation.reconcile import maybe_finalize
 from mac_live_translator.translation.speculative_worker import execute_speculative_job
 from tests.test_lifecycle_support import CFG, Events, make_scheduler, make_segment, recent, wait_for
 
-EN, VI = "we ship today", "Hôm nay chúng tôi giao hàng"
+EN, VI = "we ship the release today", "Hôm nay chúng tôi giao hàng"
 
 
 class Llm:
@@ -26,7 +26,7 @@ class Llm:
         return self.result
 
 
-def run(monkeypatch, llm, memory, words=("we", "ship", "today"), final=EN):
+def run(monkeypatch, llm, memory, words=("we", "ship", "the", "release", "today"), final=EN):
     monkeypatch.setattr(worker_jobs, "translate_stream", llm)
     sched = make_scheduler()
     seg, frag = make_segment(sched, list(words), final=final)
@@ -79,9 +79,9 @@ def test_stop_start_race_does_not_commit_into_new_session(monkeypatch):
 def test_stale_revision_is_not_stored(monkeypatch):
     mem = TranslationMemory("m")
     sched = make_scheduler()
-    seg, frag = make_segment(sched, ["we", "ship", "today"], final=EN)
+    seg, frag = make_segment(sched, ["we", "ship", "the", "release", "today"], final=EN)
     ev = Events()
-    llm = Llm(hook=lambda: sched.invalidate_from(seg, ["we", "ship", "tomorrow"], ev))
+    llm = Llm(hook=lambda: sched.invalidate_from(seg, ["we", "ship", "the", "release", "tomorrow"], ev))
     monkeypatch.setattr(worker_jobs, "translate_stream", llm)
     worker_jobs.execute_fragment_job(CFG, sched, seg, frag, ev, threading.Event(), {"translation": 0}, recent(), memory=mem)
     assert len(mem.session) == 0
@@ -100,7 +100,7 @@ def test_cancelled_and_failed_requests_store_nothing(monkeypatch):
 def test_low_quality_model_output_is_not_stored(monkeypatch, tmp_path):
     pm = PersistentMemory(str(tmp_path / "m.db"), "m", lambda s: None)
     mem = TranslationMemory("m", persistent=pm)
-    run(monkeypatch, Llm(result="we ship today"), mem)  # untranslated copy
+    run(monkeypatch, Llm(result="we ship the release today"), mem)  # untranslated copy
     mem.close()
     assert len(mem.session) == 0 and len(pm._index) == 0
 
@@ -108,7 +108,7 @@ def test_low_quality_model_output_is_not_stored(monkeypatch, tmp_path):
 def test_speculative_draft_is_never_stored(monkeypatch):
     mem = TranslationMemory("m")
     monkeypatch.setattr("mac_live_translator.translation.speculative_worker.translate_stream", Llm())
-    job = SpeculativeJob(1, 1, ["we", "ship", "today"], "", 0.0)
+    job = SpeculativeJob(1, 1, ["we", "ship", "the", "release", "today"], "", 0.0)
     execute_speculative_job(CFG, make_scheduler(), job, Events(), threading.Event())
     assert len(mem.session) == 0 and mem.lookup(EN) is None
 
@@ -138,6 +138,6 @@ def test_exact_hits_are_not_recommitted_or_upgraded(monkeypatch):
 
 def test_final_with_uncovered_words_is_not_stored_as_full(monkeypatch):
     mem = TranslationMemory("m")
-    run(monkeypatch, Llm(), mem, final="we ship today please")  # fragment covers 3 of 4 words
-    assert mem.lookup("we ship today please") is None
+    run(monkeypatch, Llm(), mem, final="we ship the release today please")  # fragment covers 5 of 6 words
+    assert mem.lookup("we ship the release today please") is None
     assert mem.lookup(EN, kinds=("full",)) is None

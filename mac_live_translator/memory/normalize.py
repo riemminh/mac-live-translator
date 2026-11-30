@@ -9,7 +9,8 @@ import unicodedata
 _WS = re.compile(r"\s+")
 _WORD = re.compile(r"[\w']+")
 CURATED_SCOPE = "*"  # context-independent: only for explicitly curated or verified entries
-MAX_AMBIGUOUS_WORDS = 2  # "Yes", "No", "Okay", "Thank you": meaning depends on the question asked
+MAX_AMBIGUOUS_WORDS = 4  # "Yes", "Thank you", "That sounds good": meaning depends on the question asked
+_REPLY_STARTS = frozenset({"yes", "no", "okay", "ok", "yeah", "right", "sure", "exactly"})
 
 
 def normalize(text: str) -> str:
@@ -19,7 +20,8 @@ def normalize(text: str) -> str:
 
 def is_ambiguous(norm: str) -> bool:
     """Short replies are only safe to reuse in the same conversational context."""
-    return len(_WORD.findall(norm)) <= MAX_AMBIGUOUS_WORDS
+    words = _WORD.findall(norm.casefold())
+    return len(words) <= MAX_AMBIGUOUS_WORDS or words[0] in _REPLY_STARTS
 
 
 def fingerprint(context: str) -> str:
