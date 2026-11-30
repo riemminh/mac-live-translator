@@ -25,19 +25,19 @@ def test_text_hash_ignores_case_and_spacing():
     assert text_hash("Fix  the BUG") == text_hash("fix the bug") != text_hash("fix the bugs")
 
 
-def test_speculative_started_and_completed_carry_hash_and_queue_age(monkeypatch):
+def test_speculative_completed_carries_hash_and_queue_age(monkeypatch):
     monkeypatch.setattr(sw, "translate_stream", lambda *a, **k: "bản dịch")
     ev = Events()
     sw.execute_speculative_job(CFG, make_scheduler(), job(), ev, threading.Event())
-    assert stages(ev) == ["spec_started", "spec_completed"]
+    assert stages(ev) == ["spec_completed"]
     first = ev.of("trace")[0]
     assert first["text_hash"] == text_hash("we fix the login bug") and first["queue_age"] >= 0.5
 
 
-def test_speculative_cancelled_before_start_is_counted(monkeypatch):
+def test_speculative_cancelled_before_start_emits_nothing(monkeypatch):
     ev = Events()
     sw.execute_speculative_job(CFG, make_scheduler(), job(cancelled=True), ev, threading.Event())
-    assert stages(ev) == ["spec_cancelled"] and ev.of("trace")[0]["started"] is False
+    assert ev.items == []
 
 
 def test_speculative_cancelled_midstream_is_counted(monkeypatch):
@@ -46,7 +46,7 @@ def test_speculative_cancelled_midstream_is_counted(monkeypatch):
     monkeypatch.setattr(sw, "translate_stream", fake)
     ev = Events()
     sw.execute_speculative_job(CFG, make_scheduler(), job(), ev, threading.Event())
-    assert stages(ev) == ["spec_started", "spec_cancelled"]
+    assert stages(ev) == ["spec_cancelled"]
 
 
 def test_event_buffer_reports_events_dropped():

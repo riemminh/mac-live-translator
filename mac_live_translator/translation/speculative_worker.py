@@ -33,9 +33,13 @@ def execute_speculative_job(
     text_en = " ".join(job.english)
     info = {"text_hash": text_hash(text_en), "queue_age": time.monotonic() - job.created_at}
     if cancel.is_set():
-        trace_id(emit, job.segment_id, "spec_cancelled", started=False, **info)
-        return
-    trace_id(emit, job.segment_id, "spec_started", **info)
+        return  # never started: no work wasted, nothing emitted (also after Stop)
+
+    def note(stage: str, **extra: object) -> None:
+        if not stop.is_set():  # after Stop nothing is emitted
+            trace_id(emit, job.segment_id, stage, **info, **extra)
+
+    # shortcut: one outcome trace per started draft (spec_started = completed + cancelled), so Stop emits nothing
     last_update = 0.0
 
     def draft(text: str, tier: str, meta: dict | None = None) -> None:
@@ -58,7 +62,7 @@ def execute_speculative_job(
     hit = memory.lookup(text_en, job.context, chain=looks_complete(text_en)) if memory else None
     if hit:
         draft(hit.vi, hit.tier, hit.meta)
-        trace_id(emit, job.segment_id, "spec_completed", tier=hit.tier, **info)
+        note("spec_completed", tier=hit.tier)
         return
 
     def token(text: str) -> None:
@@ -72,11 +76,11 @@ def execute_speculative_job(
         result = translate_stream(text_en, cfg.translation_model, token, cancel, context=job.context)
         if result:
             draft(result, "llm")
-        trace_id(emit, job.segment_id, "spec_completed" if not cancel.is_set() else "spec_cancelled", started=True, **info)
+        note("spec_completed" if not cancel.is_set() else "spec_cancelled")
     except TranslationCancelled:
-        trace_id(emit, job.segment_id, "spec_cancelled", started=True, **info)
+        note("spec_cancelled")
     except Exception as exc:
         if cancel.is_set():
-            trace_id(emit, job.segment_id, "spec_cancelled", started=True, **info)
+            note("spec_cancelled")
         else:
             emit("translation_delayed", {"id": job.segment_id, "reason": f"speculative failed: {exc}"})
