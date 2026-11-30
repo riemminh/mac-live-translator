@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import os
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
+from mac_live_translator.memory.chain import Chain, build_chain
 from mac_live_translator.memory.entry import (
-    MODEL_GENERATED, POLICY_VERSION, RANK, USER_VERIFIED, Entry, Key,
+    GUARD_CHECKED, MODEL_GENERATED, POLICY_VERSION, RANK, USER_VERIFIED, Entry, Key,
 )
 from mac_live_translator.memory.normalize import CURATED_SCOPE, normalize, scope_for
 from mac_live_translator.memory.persistent import PersistentMemory
@@ -21,16 +22,19 @@ DB_ENV = "MAC_LIVE_TRANSLATOR_MEMORY_DB"
 @dataclass(frozen=True)
 class Hit:
     vi: str
-    tier: str  # session_exact | persistent_exact
+    tier: str  # session_exact | persistent_exact | preloaded_exact | template
     level: str
+    meta: dict = field(default_factory=dict)  # template_id / pack_domain
 
 
 class TranslationMemory:
     """Session LRU plus optional persistent store. Safe to call from any thread."""
 
     def __init__(self, model: str, session_cap: int = 2000, persistent: PersistentMemory | None = None,
-                 src: str = "en", tgt: str = "vi") -> None:
+                 src: str = "en", tgt: str = "vi", chain: Chain | None = None) -> None:
         self.model, self.src, self.tgt = model, src, tgt
+        self.chain = chain
+        self.policy = chain.policy if chain else POLICY_VERSION  # cache namespace (see versioning.py)
         self.session = LruMemory(session_cap)
         self.persistent = persistent
         self.generation = 0
@@ -38,16 +42,31 @@ class TranslationMemory:
         self.closed = False
 
     def _key(self, text: str, kind: str, scope: str) -> Key:
-        return Key(self.src, self.tgt, normalize(text), kind, scope, POLICY_VERSION, self.model)
+        return Key(self.src, self.tgt, normalize(text), kind, scope, self.policy, self.model)
 
     def _scopes(self, text: str, context: str) -> list[str]:
         scope = scope_for(normalize(text), context)
         return [CURATED_SCOPE] if scope is None else [scope, CURATED_SCOPE]
 
-    def lookup(self, text: str, context: str = "", kinds: tuple[str, ...] = ("fragment", "full")) -> Hit | None:
-        """Best exact hit (highest level, session first on ties) or None. No LLM, no disk I/O."""
+    def lookup(self, text: str, context: str = "", kinds: tuple[str, ...] = ("fragment", "full"),
+               chain: bool | None = None) -> Hit | None:
+        """Chain: exact (verified/curated) > preloaded > template > weaker exact. None = ask the LLM.
+
+        chain=None enables preloaded/template only for full-text lookups (kinds == ("full",)). Read-only: no LLM,
+        no disk I/O, nothing is written to any store.
+        """
         if self.closed or not normalize(text):
             return None
+        exact = self._exact(text, context, kinds)
+        if exact is not None and RANK[exact.level] >= RANK[GUARD_CHECKED]:
+            return exact
+        if self.chain is not None and (kinds == ("full",) if chain is None else chain):
+            hit = self.chain.lookup(text, context)
+            if hit is not None:
+                return Hit(hit.vi, hit.tier, GUARD_CHECKED, hit.meta)
+        return exact
+
+    def _exact(self, text: str, context: str, kinds: tuple[str, ...]) -> Hit | None:
         best: Hit | None = None
         for scope in self._scopes(text, context):
             for kind in kinds:
@@ -159,11 +178,12 @@ def build_memory(cfg: object, emit: Callable[[str, dict], None]) -> TranslationM
     opted_in = getattr(cfg, "memory_persistent", False) is True
     path = (getattr(cfg, "memory_db_path", "") or os.environ.get(DB_ENV, "")) if opted_in else ""
     model = cfg.translation_model
+    chain = build_chain(cfg, emit)
     persistent = None
     if path:
         persistent = PersistentMemory(
             path, model, lambda msg: emit("error", {"text": msg, "fatal": False}),
             getattr(cfg, "memory_index_cap", 10_000),
-            allow_unverified=bool(getattr(cfg, "memory_persist_unverified", False)),
+            allow_unverified=bool(getattr(cfg, "memory_persist_unverified", False)), policy=chain.policy,
         )
-    return TranslationMemory(model, getattr(cfg, "memory_session_cap", 2000), persistent)
+    return TranslationMemory(model, getattr(cfg, "memory_session_cap", 2000), persistent, chain=chain)

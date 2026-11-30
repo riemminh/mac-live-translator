@@ -19,7 +19,8 @@ class Fragment:
     request_start_at: float = 0.0
     first_token_at: float = 0.0
     done_at: float = 0.0
-    tier: str = "llm"  # llm | session_exact | persistent_exact
+    tier: str = "llm"  # llm | session_exact | persistent_exact | preloaded_exact | template
+    tier_meta: dict = field(default_factory=dict)  # template_id / pack_domain of a chain hit
     start: int = -1  # index of the first English word of this fragment in its segment (-1 = unknown)
     mem_gen: int = 0  # memory generation when the job started (fence for commits)
     cancel: threading.Event = field(default_factory=threading.Event, repr=False)

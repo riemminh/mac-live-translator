@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 
 from mac_live_translator.audio.diagnose import diagnose_routing
 from mac_live_translator.gui import memory_delete as md
+from mac_live_translator.gui.domain_prefs import DomainPrefs
 from mac_live_translator.gui.run_config import PERSISTENT_DB
 
 MIN_OPACITY = 0.35  # below this a Mini window is unreadable
@@ -52,6 +53,7 @@ class SettingsPanel(QWidget):
             self.mode_box.addItem(label, key)
         self.session_memory = QCheckBox("Bộ nhớ phiên (câu đã dịch dùng lại trong phiên)")
         self.session_memory.setChecked(True)
+        self.prefs = DomainPrefs()
         self.persistent = QCheckBox("Lưu bộ nhớ lâu dài trên máy (tùy chọn, mặc định tắt)")
         self.persistent.setChecked(False)
         self.persist_note = QLabel(PERSIST_TEXT)
@@ -77,7 +79,7 @@ class SettingsPanel(QWidget):
         self.locked_note.setVisible(False)
         form = QFormLayout()
         for label, w in (("Đầu vào", self.input_box), ("Đầu ra", self.output_box), ("Chế độ dịch", self.mode_box),
-                         ("", self.session_memory), ("", self.persistent), ("", self.persist_note),
+                         ("", self.session_memory), ("Miền / tầng", self.prefs), ("", self.persistent), ("", self.persist_note),
                          ("", self.delete_btn), ("", self.delete_note), ("Cỡ chữ", self.font), ("", self.show_en), ("", self.on_top),
                          ("Độ mờ Mini", self.opacity), ("", self.debug)):
             form.addRow(label, w)
@@ -89,7 +91,7 @@ class SettingsPanel(QWidget):
         self._load_prefs()
         self._loading = False
         for sig in (self.input_box.currentIndexChanged, self.output_box.currentIndexChanged,
-                    self.mode_box.currentIndexChanged, self.session_memory.toggled, self.persistent.toggled,
+                    self.mode_box.currentIndexChanged, self.session_memory.toggled, self.persistent.toggled, *(b.toggled for b in self.prefs.widgets()),
                     self.font.valueChanged, self.show_en.toggled, self.on_top.toggled, self.opacity.valueChanged,
                     self.debug.toggled):
             sig.connect(self._changed)
@@ -114,7 +116,7 @@ class SettingsPanel(QWidget):
         return {
             "input": self.input_box.currentText(), "output": self.output_box.currentText(),
             "mode": self.mode_box.currentData(), "session_memory": self.session_memory.isChecked(),
-            "persistent_memory": self.persistent.isChecked(), "font_size": self.font.value(),
+            "persistent_memory": self.persistent.isChecked(), **self.prefs.values(), "font_size": self.font.value(),
             "show_en": self.show_en.isChecked(), "always_on_top": self.on_top.isChecked(),
             "mini_opacity": max(MIN_OPACITY, self.opacity.value() / 100), "debug": self.debug.isChecked(),
         }
@@ -137,6 +139,7 @@ class SettingsPanel(QWidget):
              "session_memory": self.session_memory, "persistent_memory": self.persistent}
         for key in LOCKED_WHILE_RUNNING:
             w[key].setEnabled(not running)
+        self.prefs.set_running(running)
         self.locked_note.setVisible(running)
         self._update_delete()
 
@@ -155,6 +158,7 @@ class SettingsPanel(QWidget):
             box.setCurrentIndex(i)
         self.mode_box.setCurrentIndex(max(0, self.mode_box.findData(q.value("mode", "hybrid"))))
         self.session_memory.setChecked(q.value("session_memory", True, type=bool))
+        self.prefs.load(q)
         self.font.setValue(q.value("font_size", 28, type=int))
         self.show_en.setChecked(q.value("show_en", True, type=bool))
         self.on_top.setChecked(q.value("always_on_top", False, type=bool))
@@ -166,10 +170,11 @@ class SettingsPanel(QWidget):
             return
         v = self.values()
         for key, val in v.items():
-            if key == "persistent_memory":
+            if key == "persistent_memory" or key in ("memory_domains", "memory_templates", "memory_preloaded"):
                 continue  # privacy: opt-in is asked again on every launch, never stored
             self._qs.setValue("mini_opacity_pct" if key == "mini_opacity" else key,
                               round(val * 100) if key == "mini_opacity" else val)
+        self.prefs.save(self._qs)
         self._update_diag()
         self.settings_changed.emit(v)
 

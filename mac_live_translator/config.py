@@ -46,6 +46,9 @@ class Config:
     memory_db_path: str = ""  # used only when memory_persistent is True; "" then falls back to env MAC_LIVE_TRANSLATOR_MEMORY_DB
     memory_index_cap: int = 10_000
     memory_persist_unverified: bool = False  # True = also persist/reuse model output (not user-approved)
+    memory_domains: tuple[str, ...] = ("daily", "interview", "workplace", "software")  # enabled phrase/template domains
+    memory_templates: bool = True  # typed templates (needs memory_enabled and at least one domain)
+    memory_preloaded: bool = True  # curated preloaded phrases (read-only)
 
 
 def load_local_env() -> None:

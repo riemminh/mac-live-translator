@@ -7,6 +7,7 @@ import time
 from typing import Callable
 
 from mac_live_translator.config import Config
+from mac_live_translator.memory.chain import looks_complete
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.translation.cancel import job_cancel
 from mac_live_translator.translation.models import SpeculativeJob
@@ -33,7 +34,7 @@ def execute_speculative_job(
     text_en = " ".join(job.english)
     last_update = 0.0
 
-    def draft(text: str, tier: str) -> None:
+    def draft(text: str, tier: str, meta: dict | None = None) -> None:
         with scheduler.cv:
             if cancel.is_set():
                 return
@@ -46,11 +47,13 @@ def execute_speculative_job(
                 "revision": job.revision,
                 "received_at": time.monotonic(),
                 "tier": tier,
+                **(meta or {}),
             })
 
-    hit = memory.lookup(text_en, job.context) if memory else None
+    # read-only: exact always; preloaded/template only for text that already ends like a finished sentence
+    hit = memory.lookup(text_en, job.context, chain=looks_complete(text_en)) if memory else None
     if hit:
-        draft(hit.vi, hit.tier)
+        draft(hit.vi, hit.tier, hit.meta)
         return
 
     def token(text: str) -> None:

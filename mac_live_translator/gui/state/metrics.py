@@ -6,6 +6,7 @@ from collections import Counter
 from typing import Any
 
 MIN_SAMPLES = 5  # shortcut: fixed minimum for P50/P95; make configurable if the debug drawer needs it
+TIERS = ("session_exact", "persistent_exact", "preloaded_exact", "template", "llm")
 SERIES = ("first_en", "first_vi_applied", "first_vi_received", "final")
 
 
@@ -74,8 +75,16 @@ class MetricsModel:
         elif kind == "coverage":
             self.backlog = d.get("queue_size")
 
+    def tier_stats(self) -> dict[str, Any]:
+        """Finals per source tier, LLM calls and hit rate over all finals. hit_rate is None (N/A) with no finals."""
+        tiers = {t: self.counts.get("tier:" + t, 0) for t in TIERS}
+        total = sum(self.counts[k] for k in self.counts if k.startswith("tier:"))
+        llm = tiers["llm"] + self.counts.get("tier:unknown", 0)  # a final with no tier label counts as an LLM call
+        return {**tiers, "total": total, "llm_calls": llm, "hit_rate": (total - llm) / total if total else None}
+
     def snapshot(self) -> dict[str, Any]:
         out: dict[str, Any] = {"backlog": self.backlog, "counts": dict(self.counts), "segments": len(self.per_seg)}
+        out["tiers"] = self.tier_stats()
         for name in SERIES:
             vals = [r[name] for r in self.per_seg.values() if r[name] is not None]
             out[name] = {"n": len(vals), "p50": percentile(vals, 50), "p95": percentile(vals, 95)}

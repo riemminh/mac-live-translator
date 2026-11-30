@@ -8,6 +8,7 @@ from collections import deque
 from typing import TYPE_CHECKING, Callable
 
 from mac_live_translator.asr.stability import key
+from mac_live_translator.memory.chain import combine_tiers
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Segment
@@ -74,14 +75,14 @@ def maybe_finalize(
         is_fill = seg.is_filler
         if seg.final_english and not is_fill:
             recent_final_en.append(seg.final_english)
-        hit = None
+        hit, meta = None, {}
         if reconciled_text is None and memory is not None and not is_fill:
             hit = memory.lookup(seg.final_english, seg.fragments[0].context, ("full",))  # exact first
             if hit:
-                result, tier = hit.vi, hit.tier
+                result, tier, meta = hit.vi, hit.tier, hit.meta
         if reconciled_text is None and hit is None:
-            tiers = {f.tier for f in seg.fragments}
-            tier = "llm" if "llm" in tiers else ("persistent_exact" if "persistent_exact" in tiers else "session_exact")
+            tier = combine_tiers({f.tier for f in seg.fragments})
+            meta = next((f.tier_meta for f in seg.fragments if f.tier == tier and f.tier_meta), {})
         gens = {f.mem_gen for f in seg.fragments}
         # Full cache only for ONE whole-sentence LLM translation (reconcile pass or single fragment):
         # 2+ stitched fragment translations are never committed as "full" (stitching can repeat/lose words).
@@ -113,6 +114,7 @@ def maybe_finalize(
             "latency": time.monotonic() - seg.started,
             "is_filler": is_fill,
             "tier": tier,
+            **meta,
             "incomplete": not complete,
         })
         if commit:  # re-check under the lock stop/invalidate hold, then commit: no gap in between

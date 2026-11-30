@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.memory.entry import (
-    MODEL_GENERATED, POLICY_VERSION, RANK, USER_VERIFIED, Entry, Key,
+    MODEL_GENERATED, RANK, USER_VERIFIED, Entry, Key,
 )
 from mac_live_translator.memory.normalize import CURATED_SCOPE, is_ambiguous, normalize
 from mac_live_translator.memory.quality import check_quality
@@ -109,7 +109,7 @@ def _row(row: object, memory: TranslationMemory) -> tuple[Key | None, Entry | No
     en, vi = normalize(en), normalize(vi)
     if not en or not vi or len(en) > MAX_TEXT or len(vi) > MAX_TEXT or "<think>" in vi.casefold():
         return None, None
-    key = Key(memory.src, memory.tgt, en, "full", scope, POLICY_VERSION, memory.model)
+    key = Key(memory.src, memory.tgt, en, "full", scope, memory.policy, memory.model)
     return key, Entry(key, vi, MODEL_GENERATED, "import")
 
 

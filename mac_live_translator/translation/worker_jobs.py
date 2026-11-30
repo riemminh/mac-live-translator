@@ -9,6 +9,7 @@ from typing import Callable
 
 from mac_live_translator.config import Config
 from mac_live_translator.memory.engine import TranslationMemory
+from mac_live_translator.memory.normalize import normalize
 from mac_live_translator.translation.cancel import CancelAny
 from mac_live_translator.translation.failure import fail_fragment
 from mac_live_translator.pipeline.metrics import trace
@@ -40,9 +41,12 @@ def execute_fragment_job(
         frag.dequeued_at = now
         frag.status = "translating"
         frag.mem_gen = memory.generation if memory else 0
-    hit = memory.lookup(" ".join(frag.english), frag.context) if memory else None  # exact hit: no LLM call
+    text_en = " ".join(frag.english)
+    # Preloaded/template only when this fragment IS the whole final sentence; a mid-sentence fragment is exact-only.
+    whole = seg.final_english is not None and normalize(seg.final_english) == normalize(text_en)
+    hit = memory.lookup(text_en, frag.context, chain=whole) if memory else None  # a hit means no LLM call
     if hit:
-        frag.tier = hit.tier
+        frag.tier, frag.tier_meta = hit.tier, hit.meta
     trace(emit, seg, "dequeued", fragment_id=frag.id, wait=now - frag.queued_at)
 
     last_update = 0.0
@@ -139,6 +143,7 @@ def execute_fragment_job(
             "received_at": done_time,
             "is_filler": seg.is_filler,
             "tier": frag.tier,
+            **frag.tier_meta,
         })
     trace(emit, seg, "translation_done", fragment_id=frag.id, request_duration=done_time - (frag.request_start_at or req_start))
     if stop.is_set():

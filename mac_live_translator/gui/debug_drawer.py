@@ -7,7 +7,7 @@ from typing import Any
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
-from mac_live_translator.gui.state.metrics import fmt_seconds
+from mac_live_translator.gui.state.metrics import TIERS, fmt_seconds
 
 INTERVAL_MS = 250  # 4 Hz
 SCOPE = "Độ trễ đo đến lúc UI áp dụng nội dung (applied in UI), không phải lúc vẽ lên màn hình."
@@ -25,6 +25,11 @@ def format_metrics(m: dict[str, Any]) -> str:
         lines.append(f"{label}: P50 {fmt_seconds(s.get('p50'))} · P95 {fmt_seconds(s.get('p95'))} · n={s.get('n', 0)}")
     counts = m.get("counts") or {}
     lines.append("Tier/đếm: " + (", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "N/A"))
+    t = m.get("tiers") or {}
+    rate = t.get("hit_rate")
+    lines.append("Nguồn dịch: " + (" · ".join(f"{k}={t[k]}" for k in TIERS) if t.get("total") else "N/A")
+                 + f" · LLM calls={na(t.get('llm_calls') if t.get('total') else None)}"
+                 + f" · hit rate={'N/A' if rate is None else f'{rate:.0%}'}")
     buf = {**m, **(m.get("buffer") or {})}  # EventBuffer counters may sit at top level or under "buffer"
     lines.append("Buffer: " + " · ".join(f"{k}={na(buf.get(k))}" for k in BUFFER_KEYS))
     return "\n".join(lines)

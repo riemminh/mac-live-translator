@@ -18,7 +18,8 @@ class PersistentMemory:
 
     def __init__(self, path: str, model: str, on_error: Callable[[str], None],
                  index_cap: int = DEFAULT_INDEX_CAP, src: str = "en", tgt: str = "vi",
-                 allow_unverified: bool = False) -> None:
+                 allow_unverified: bool = False, policy: int = POLICY_VERSION) -> None:
+        self.policy = policy  # cache namespace: rows of other namespaces are never loaded
         self.model, self.src, self.tgt, self.index_cap = model, src, tgt, index_cap
         self.allow_unverified = allow_unverified  # False: only user_verified rows are written, loaded or reused
         self._index = LruMemory(index_cap)
@@ -35,7 +36,7 @@ class PersistentMemory:
     def _load(self, store: Store) -> None:
         with self._lock:
             gen = self._gen
-        entries = store.load(self.src, self.tgt, POLICY_VERSION, self.model, self.index_cap,
+        entries = store.load(self.src, self.tgt, self.policy, self.model, self.index_cap,
                              verified_only=not self.allow_unverified)  # unverified legacy rows stay on disk, unused
         with self._lock:
             if self._enabled and gen == self._gen:  # skip if disabled or cleared while loading
