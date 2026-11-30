@@ -86,3 +86,17 @@ def test_main_window_feeds_buffer_counters_to_drawer(qapp, tmp_path):
     win._push_metrics()
     win.drawer._flush()
     assert "coalesced=1" in win.drawer.body.text() and "dropped_drafts=0" in win.drawer.body.text()
+
+
+def test_run_config_memory_persistent_only_when_ticked():
+    # proves: memory_persistent follows the Settings opt-in (and hybrid + session memory), default False
+    from mac_live_translator.gui.run_config import build_config
+
+    devs = [{"name": "BlackHole 2ch", "max_input_channels": 2, "max_output_channels": 2},
+            {"name": "Headphones", "max_input_channels": 0, "max_output_channels": 2}]
+    base = {"input": "BlackHole 2ch", "output": "Headphones", "mode": "hybrid", "session_memory": True}
+    mk = lambda **kw: build_config({**base, **kw}, devs, lambda i: ("x",), "w")  # noqa: E731
+    off, on = mk(), mk(persistent_memory=True)
+    assert off.memory_persistent is False and off.memory_db_path == ""
+    assert on.memory_persistent is True and on.memory_db_path.endswith("memory.db")
+    assert mk(persistent_memory=True, mode="llm_only").memory_persistent is False
