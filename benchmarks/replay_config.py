@@ -33,3 +33,12 @@ def memory_meta(cfg: Any, memory: Any) -> dict[str, Any]:
     return {"memory_persistent": bool(getattr(memory, "persistent", None)), "memory_domains": list(cfg.memory_domains),
             "memory_templates": cfg.memory_templates, "memory_preloaded": cfg.memory_preloaded,
             "memory_policy": getattr(memory, "policy", None), "translation_model": cfg.translation_model}
+
+
+def engine_meta() -> dict[str, Any]:
+    """Which translation engine produced the artifact. Threads mirror translation/envit5.py (not exposed there)."""
+    from mac_live_translator.config import ENGINE_ID, ENVIT5_REVISION
+    from mac_live_translator.translation.envit5 import BEAM_SIZE, get_engine
+    return {"engine_id": ENGINE_ID, "engine_revision": ENVIT5_REVISION, "engine_compute": "ct2-int8-cpu",
+            "intra_threads": 2, "inter_threads": 1, "beam_size": BEAM_SIZE,  # shortcut: copied from envit5.py
+            "engine_loads": get_engine().loads}

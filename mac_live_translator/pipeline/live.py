@@ -18,7 +18,7 @@ from mac_live_translator.audio.routing import check_route
 from mac_live_translator.config import Config
 from mac_live_translator.memory.engine import build_memory
 from mac_live_translator.pipeline.session import SessionEmitter
-from mac_live_translator.translation.ollama import check_ollama, translate
+from mac_live_translator.translation.envit5 import check_ready
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.worker import run_translation_worker
 
@@ -38,11 +38,10 @@ def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, s
 
 def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) -> None:
     check_route(cfg)
-    check_ollama(cfg.translation_model)
     emit("status", {"text": "Loading local models…"})
+    check_ready()  # model dir + manifest, then load and warm the single engine; a no-op after the first Start
     prepare_whisper(cfg.whisper_model)
     transcribe(np.zeros(ASR_RATE, dtype=np.float32), cfg.whisper_model)
-    translate("Hello.", cfg.translation_model)
     if stop.is_set():
         return
 

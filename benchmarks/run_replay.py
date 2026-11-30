@@ -1,7 +1,7 @@
 """Replay a fixture WAV into the existing ASR + translation workers with real timing.
 
 Production code is imported unchanged (run_asr_worker, run_translation_worker).
-No audio device is used; blocks are fed to the same queue the live capture fills.
+No audio device is used and no Ollama server is needed (the local EnViT5 engine runs in process); blocks are fed to the same queue the live capture fills.
 Run ONE inference benchmark at a time:
   uv run --locked python -m benchmarks.run_replay --wav benchmarks/fixtures/audio/meeting_01.wav
 Output: benchmarks/out/replay_<ts>_<runid>.jsonl (events with seconds since start).
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from benchmarks.common import ROOT, file_sha256, new_run_id, out_path, system_snapshot
-from benchmarks.replay_config import add_memory_args, make_config, memory_meta
+from benchmarks.replay_config import add_memory_args, engine_meta, make_config, memory_meta
 from benchmarks.replay_summary import summarize
 from benchmarks.replay_core import EventLog, feed, read_wav, to_blocks
 
@@ -66,18 +66,20 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     from mac_live_translator.asr.whisper import ASR_RATE, prepare_whisper, transcribe
-    from mac_live_translator.config import TRANSLATION_MODEL, WHISPER_MODEL
-    from mac_live_translator.translation.ollama import check_ollama, translate
+    from mac_live_translator.config import WHISPER_MODEL
+    from mac_live_translator.translation.envit5 import check_ready
 
     wav = Path(args.wav)
     pcm, rate = read_wav(wav)
     one = np.concatenate([pcm, np.zeros(int(rate * (args.tail_s + (args.pass_gap_s if args.passes > 1 else 0))), np.float32)])
     blocks = to_blocks(np.concatenate([one] * args.passes), rate)
     pass_starts = [round(i * len(one) / rate, 3) for i in range(args.passes)]
-    check_ollama(TRANSLATION_MODEL)
+    print("loading EnViT5 engine (local, offline)...", flush=True)
+    check_ready()  # raises ModelNotSetUp with the setup command; never downloads, no server needed
+    print("loading Whisper...", flush=True)
     prepare_whisper(WHISPER_MODEL)  # raises if the model is not cached; never downloads
     transcribe(np.zeros(ASR_RATE, dtype=np.float32), WHISPER_MODEL)  # warm-up like live.run
-    translate("Hello.", TRANSLATION_MODEL)
+    print(f"replaying {len(blocks)} blocks, {args.passes} pass(es)...", flush=True)
 
     run_id, log, stop = new_run_id(), EventLog(), threading.Event()
     errors: list[str] = []
@@ -86,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
                       "pass_starts": pass_starts, "memory_db": bool(args.memory_db), "runner": "benchmarks/run_replay.py", **system_snapshot()}
     q: queue.Queue = queue.Queue(maxsize=400)
     threads, memory, cfg = run_workers(rate, q, log, stop, errors, args)
-    log.emit("meta", {**meta, **memory_meta(cfg, memory)})
+    log.emit("meta", {**meta, **memory_meta(cfg, memory), **engine_meta()})
     log.emit("feed_start")
     dropped = feed(blocks, q, log)
     log.emit("feed_end", {"dropped": dropped})

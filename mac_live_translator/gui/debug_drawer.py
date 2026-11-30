@@ -7,6 +7,7 @@ from typing import Any
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
+from mac_live_translator.gui.engine_status import engine_line
 from mac_live_translator.gui.state.metrics import TIERS, fmt_seconds
 
 INTERVAL_MS = 250  # 4 Hz
@@ -19,7 +20,7 @@ BUFFER_KEYS = ("dropped_drafts", "coalesced", "overflow_critical")
 def format_metrics(m: dict[str, Any]) -> str:
     """Plain text for the drawer from a UiState.metrics_snapshot() dict."""
     na = lambda v: "N/A" if v is None else str(v)  # noqa: E731
-    lines = [SCOPE, f"Hàng đợi: {na(m.get('backlog'))} · Số segment: {na(m.get('segments'))}"]
+    lines = [SCOPE, engine_line(), f"Hàng đợi: {na(m.get('backlog'))} · Số segment: {na(m.get('segments'))}"]
     for key, label in SERIES_LABELS:
         s = m.get(key) or {}
         lines.append(f"{label}: P50 {fmt_seconds(s.get('p50'))} · P95 {fmt_seconds(s.get('p95'))} · n={s.get('n', 0)}")

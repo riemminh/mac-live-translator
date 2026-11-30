@@ -11,12 +11,12 @@ from PySide6.QtWidgets import (
 )
 
 from mac_live_translator.audio.diagnose import diagnose_routing
-from mac_live_translator.gui import memory_delete as md
+from mac_live_translator.gui import engine_status, memory_delete as md
 from mac_live_translator.gui.domain_prefs import DomainPrefs
 from mac_live_translator.gui.run_config import PERSISTENT_DB
 
 MIN_OPACITY = 0.35  # below this a Mini window is unreadable
-MODES = (("hybrid", "Hybrid (bộ nhớ + LLM)"), ("llm_only", "LLM-only (baseline)"))
+MODES = (("hybrid", "Hybrid (bộ nhớ + engine dịch)"), ("llm_only", "Chỉ engine dịch (baseline)"))
 LOCKED_WHILE_RUNNING = ("input", "output", "mode", "session_memory", "persistent_memory")
 PERSIST_TEXT = (
     "Lưu các cặp câu EN→VI đã hoàn chỉnh vào một file trên máy này để dùng lại lần sau. "
@@ -73,6 +73,7 @@ class SettingsPanel(QWidget):
         self.debug = QCheckBox("Bảng debug")
         self.diag = QLabel()
         self.diag.setWordWrap(True)
+        self.engine_label = QLabel(engine_status.engine_line())  # read-only: there is no model choice
         self.help = QLabel(ROUTING_HELP)
         self.help.setWordWrap(True)
         self.locked_note = QLabel("Đang chạy: thay đổi thiết bị/engine/bộ nhớ áp dụng từ lần Start sau.")
@@ -84,7 +85,7 @@ class SettingsPanel(QWidget):
                          ("Độ mờ Mini", self.opacity), ("", self.debug)):
             form.addRow(label, w)
         lay = QVBoxLayout(self)
-        for w in (self.help, self.diag, self.locked_note):
+        for w in (self.help, self.engine_label, self.diag, self.locked_note):
             lay.addWidget(w)
         lay.addLayout(form)
         self.refresh_devices()
@@ -128,7 +129,7 @@ class SettingsPanel(QWidget):
     def block_reason(self) -> str:
         """Plain Vietnamese reason of the FIRST failing routing check; '' when Start may be enabled."""
         failed = self.report().first_failure()
-        return failed.text if failed else ""
+        return failed.text if failed else engine_status.model_problem()
 
     def valid(self) -> bool:
         return not self.block_reason()
@@ -144,7 +145,8 @@ class SettingsPanel(QWidget):
         self._update_delete()
 
     def _update_diag(self) -> None:
-        self.diag.setText("\n".join(self.report().lines()))
+        problem = engine_status.model_problem()
+        self.diag.setText("\n".join([*self.report().lines(), *([problem] if problem else [])]))
 
     def _update_delete(self) -> None:
         on, note = md.delete_state(self._db_path, self._running, self._clear_fn)
