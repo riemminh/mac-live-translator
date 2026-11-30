@@ -30,6 +30,8 @@ class SubtitleState:
 
     def update_vietnamese(self, seg_id: int, full_text: str, status: str) -> tuple[str, list[str]]:
         """Process streaming or finalized Vietnamese, returning active cue and newly confirmed cues."""
+        if self.current_segment_id is not None and seg_id < self.current_segment_id:
+            return self.current_vi_cue, []  # older segment: never replaces the live caption
         self.current_segment_id = seg_id
         self.status = status
         cues = split_into_cues(full_text, max_chars=75)

@@ -12,13 +12,14 @@ from typing import TYPE_CHECKING, Callable
 import numpy as np
 import scipy.signal
 
+from mac_live_translator.asr.final_path import handle_final
 from mac_live_translator.asr.stability import common, key, tokens
 from mac_live_translator.asr.whisper import ASR_RATE, transcribe
 from mac_live_translator.config import Config
 from mac_live_translator.pipeline.metrics import trace
-from mac_live_translator.translation.models import Fragment, Segment
+from mac_live_translator.memory.engine import TranslationMemory
+from mac_live_translator.translation.models import Segment
 from mac_live_translator.translation.policy import UNSAFE_ENDINGS, is_filler
-from mac_live_translator.translation.reconcile import maybe_finalize
 from mac_live_translator.translation.speculative import select_speculative_candidate
 
 if TYPE_CHECKING:
@@ -33,6 +34,7 @@ def run_asr_worker(
     stop: threading.Event,
     dropped: dict[str, int],
     recent_final_en: deque[str],
+    memory: TranslationMemory | None = None,
 ) -> None:
     """Read captured audio blocks, segment by speech/pause boundaries, and decode via MLX Whisper."""
     audio: deque[np.ndarray] = deque()
@@ -66,40 +68,7 @@ def run_asr_worker(
         seg.is_filler = is_filler(current)
 
         if final:
-            trace(emit, seg, "final_en")
-            emit("english_final", {"id": seg.id, "text": text, "latency": now - seg.started, "is_filler": seg.is_filler})
-            scheduler.invalidate_from(seg, current, emit)
-            with scheduler.cv:
-                committed_words = scheduler.committed_words(seg)
-                remainder = current[len(committed_words):]
-                context = scheduler.build_context(recent_final_en, committed_words)
-                seg.final_english = text
-                frag = None
-                if remainder and len(seg.fragments) == 1 and seg.fragments[0].status == "queued":
-                    seg.fragments[0].english = current
-                    seg.revision += 1
-                    revision = seg.revision
-                    scheduler.purge_obsolete_jobs()
-                    queue_len = len(scheduler.high_jobs)
-                    frag = seg.fragments[0]
-                elif remainder:
-                    scheduler.purge_obsolete_jobs()
-                    if len(scheduler.high_jobs) + len(scheduler.low_jobs) >= 16:
-                        dropped["translation"] += 1
-                        emit("translation_skipped", {"id": seg.id, "reason": "queue full; stopping to avoid lost words"})
-                        raise RuntimeError("Translation queue full; session stopped to avoid losing words")
-                    frag = Fragment(seg.revision + 1, remainder, context, time.monotonic())
-                    seg.fragments.append(frag)
-                    seg.revision += 1
-                    revision = seg.revision
-                    scheduler.high_jobs.append((seg, frag))
-                    scheduler.cv.notify()
-                    queue_len = len(scheduler.high_jobs)
-            if frag and frag.status == "queued" and any(f is frag for _, f in scheduler.high_jobs):
-                trace(emit, seg, "queued", fragment_id=frag.id, revision=revision, queue_size=queue_len)
-                emit("coverage", {"id": seg.id, "fragment_id": frag.id, "words": len(remainder), "queue_size": queue_len})
-            elif not remainder:
-                maybe_finalize(seg, scheduler, recent_final_en, emit)
+            handle_final(seg, text, current, now, scheduler, recent_final_en, emit, dropped, stop, memory)
             return
 
         previous = tokens(seg.previous)

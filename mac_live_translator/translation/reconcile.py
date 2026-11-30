@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections import deque
 from typing import TYPE_CHECKING, Callable
 
-from mac_live_translator.asr.stability import tokens
+from mac_live_translator.asr.stability import key
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Segment
@@ -26,6 +27,17 @@ def check_should_reconcile(seg: Segment) -> bool:
     return False
 
 
+def source_covered(seg: Segment) -> bool:
+    """True when the fragments, in order, cover exactly every source word of the final English.
+
+    No gap, no overlap, no reordering. Punctuation and case are ignored (same key as ASR stability).
+    """
+    if seg.final_english is None:
+        return False
+    spans = [key(w) for frag in seg.fragments for w in frag.english]
+    return spans == [key(w) for w in seg.final_english.split()]
+
+
 def maybe_finalize(
     seg: Segment,
     scheduler: TranslationScheduler,
@@ -35,9 +47,12 @@ def maybe_finalize(
     speech_pipe: object = None,
     memory: TranslationMemory | None = None,
     tier: str = "llm",
+    stop: threading.Event | None = None,
 ) -> None:
     """Finalize a completed segment and emit coverage and final Vietnamese subtitle events."""
     with scheduler.cv:
+        if (stop is not None and stop.is_set()) or seg.cancelled:
+            return  # stopped or cancelled: no final, no commit
         if (
             seg.finished
             or seg.final_english is None
@@ -52,17 +67,23 @@ def maybe_finalize(
         revision = seg.revision
         first_received = seg.first_vi_token_received_at
         covered = len(scheduler.committed_words(seg))
-        total = len(tokens(seg.final_english))
+        total = len(seg.final_english.split())
+        complete = source_covered(seg)
         fragments_count = len(seg.fragments)
         corrections = seg.corrections
         is_fill = seg.is_filler
         if seg.final_english and not is_fill:
             recent_final_en.append(seg.final_english)
-        if reconciled_text is None:
+        hit = None
+        if reconciled_text is None and memory is not None and not is_fill:
+            hit = memory.lookup(seg.final_english, seg.fragments[0].context, ("full",))  # exact first
+            if hit:
+                result, tier = hit.vi, hit.tier
+        if reconciled_text is None and hit is None:
             tiers = {f.tier for f in seg.fragments}
             tier = "llm" if "llm" in tiers else ("persistent_exact" if "persistent_exact" in tiers else "session_exact")
         gens = {f.mem_gen for f in seg.fragments}
-        commit = memory is not None and tier == "llm" and not is_fill and covered == total and len(gens) == 1
+        commit = memory is not None and tier == "llm" and not is_fill and complete and len(gens) == 1
         context = seg.fragments[0].context
         english = seg.final_english
 
@@ -85,5 +106,5 @@ def maybe_finalize(
             "is_filler": is_fill,
             "tier": tier,
         })
-        if commit:  # valid completed final, exactly once (seg.finished guards duplicates)
+        if commit and not (stop is not None and stop.is_set()) and not seg.cancelled:  # valid completed final, exactly once (seg.finished guards duplicates)
             memory.commit(english, result, context, "full", gens.pop())

@@ -110,8 +110,13 @@ def handle_translation_event(win: Window, kind: str, data: dict) -> None:
     elif kind == "vietnamese_final" and data["id"] not in win.final_vi_ids:
         win.final_vi_ids.add(data["id"])
         is_fill = data.get("is_filler", False)
-        active_cue, _ = win.subtitle_state.update_vietnamese(data["id"], data["text"], "final")
-        if not is_fill:
+        older = win.current_id is not None and data["id"] < win.current_id
+        if older:
+            active_cue = ""  # late final of an older segment: history only, the live caption stays
+        else:
+            win.current_id = data["id"]
+            active_cue, _ = win.subtitle_state.update_vietnamese(data["id"], data["text"], "final")
+        if not is_fill and not older:
             win.vietnamese_live.setText(active_cue)
             if hasattr(win, "compact_vi_live"):
                 win.compact_vi_live.setText(active_cue)
@@ -128,7 +133,8 @@ def handle_translation_event(win: Window, kind: str, data: dict) -> None:
             del win.final_bi[150:]
             show_history(win.bilingual, win.final_bi)
         lat = data["latency"]
-        win.final_metric.setText(f"⏱ Final: {lat:.2f}s")
+        if not older:
+            win.final_metric.setText(f"⏱ Final: {lat:.2f}s")
         en_lat = win.first_english.get(data["id"], 0.0)
         d_lat = win.first_vietnamese_draft.get(data["id"], 0.0)
         s_lat = win.first_vietnamese_rendered.get(data["id"], 0.0)
