@@ -48,7 +48,6 @@ def test_template_hit_slots_and_not_cached():
 
 @pytest.mark.parametrize("text", [
     "We can't deploy today.", CAN[:-1] + " now.", "The meeting starts at 25 PM.", "The meeting starts at 3 PM today.",
-    "We need 15 days.",  # 4 words = ambiguous by the scope rule: LLM, not template
     "We need fifteen days today please.", "The meeting doesn't start at 3 AM. Really.",
 ])
 def test_unsafe_or_unknown_falls_to_llm(text):
@@ -149,3 +148,34 @@ def test_build_memory_persistent_off_by_default():
 def test_combine_tiers():
     assert combine_tiers({"llm", "template"}) == "llm" and combine_tiers({"template", "session_exact"}) == "template"
     assert combine_tiers({"preloaded_exact", "session_exact"}) == "preloaded_exact" and combine_tiers(set()) == "llm"
+
+
+def test_short_full_sentence_uses_template_but_reply_opener_does_not():
+    m = mem()
+    hit = m.lookup("We need 15 days.", kinds=("full",))
+    assert hit.tier == "template" and "15" in hit.vi
+    assert m.lookup("Yes, we need 15 days.", kinds=("full",)) is None  # reply opener: LLM
+    assert m.lookup("So we need 15 days.", kinds=("full",)) is None
+
+
+@pytest.mark.parametrize("text", ["You need 15 days.", "They need 15 days.", "We need 15 days now.", "We need 15 day."])
+def test_short_template_near_misses_fall_to_llm(text):
+    assert mem().lookup(text, kinds=("full",)) is None  # subject swap, extra token, wrong unit form
+
+
+def test_short_template_slots_and_negation_stay_distinct():
+    m = mem()
+    v15, v50, neg = (m.lookup(t, kinds=("full",)).vi for t in ("We need 15 days.", "We need 50 days.", "We don't need 15 days."))
+    assert "15" in v15 and "50" not in v15 and "50" in v50
+    assert "không" in neg and "không" not in v15
+
+
+def test_reconcile_keeps_template_meta():
+    ev = Events()
+    sched = make_scheduler()
+    seg, _ = make_segment(sched, ["Hi"], "Hi")
+    for f in seg.fragments:
+        f.status = "done"
+    seg.reconciled = True
+    maybe_finalize(seg, sched, recent(), ev, reconciled_text="x", tier="template", tier_meta={"template_id": "t1"})
+    assert ev.of("vietnamese_final")[0]["template_id"] == "t1"

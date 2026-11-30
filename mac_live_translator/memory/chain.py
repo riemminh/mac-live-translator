@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from mac_live_translator.memory.entry import GUARD_CHECKED
-from mac_live_translator.memory.normalize import is_ambiguous, normalize
+from mac_live_translator.memory.normalize import is_reply_opener, normalize
 from mac_live_translator.memory.quality import check_quality
 from mac_live_translator.memory.versioning import namespace_policy
 
@@ -44,8 +44,8 @@ class Chain:
             hit = self.preloaded.lookup(norm)
             if hit is not None:
                 return ChainHit(hit.vi, "preloaded_exact", {"pack_domain": hit.domain})
-        if self.matcher is None or self.template_domains is None or is_ambiguous(norm):
-            return None  # templates never apply to short replies whose meaning depends on the question
+        if self.matcher is None or self.template_domains is None or is_reply_opener(norm):
+            return None  # reply openers depend on the question; short anchored full sentences are fine
         m = self.matcher(norm, context, self.template_domains)
         if m is None or check_quality(norm, m.vi) is not None:
             return None

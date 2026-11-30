@@ -24,6 +24,12 @@ def is_ambiguous(norm: str) -> bool:
     return len(words) <= MAX_AMBIGUOUS_WORDS or words[0] in _REPLY_STARTS
 
 
+def is_reply_opener(norm: str) -> bool:
+    """Text that starts like an answer ("Yes, ...", "So ..."): its meaning depends on the question before it."""
+    words = _WORD.findall(norm.casefold())
+    return not words or words[0] in _REPLY_STARTS or words[0] == "so"
+
+
 def fingerprint(context: str) -> str:
     """Stable short id of the preceding conversation, or "" when there is none."""
     norm = normalize(context)

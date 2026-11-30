@@ -49,6 +49,7 @@ def maybe_finalize(
     memory: TranslationMemory | None = None,
     tier: str = "llm",
     stop: threading.Event | None = None,
+    tier_meta: dict | None = None,
 ) -> None:
     """Finalize a completed segment and emit coverage and final Vietnamese subtitle events."""
     with scheduler.cv:
@@ -75,7 +76,7 @@ def maybe_finalize(
         is_fill = seg.is_filler
         if seg.final_english and not is_fill:
             recent_final_en.append(seg.final_english)
-        hit, meta = None, {}
+        hit, meta = None, dict(tier_meta or {})
         if reconciled_text is None and memory is not None and not is_fill:
             hit = memory.lookup(seg.final_english, seg.fragments[0].context, ("full",))  # exact first
             if hit:

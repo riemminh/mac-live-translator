@@ -1,0 +1,506 @@
+{
+ "note": "Phase 04 benchmark fixture. Authored fresh; disjoint from preloaded packs, templates examples, test literals and other fixtures (tests/test_benchmark_phase04.py). Template items: must/forbid are substrings of the VI output.",
+ "template": [
+  {
+   "en": "The meeting starts at 9 AM.",
+   "must": [
+    "9 AM"
+   ],
+   "forbid": [
+    "PM"
+   ]
+  },
+  {
+   "en": "The meeting starts at 4:30 PM EST.",
+   "must": [
+    "4:30 PM"
+   ],
+   "forbid": [
+    "AM"
+   ]
+  },
+  {
+   "en": "The meeting starts at 11 AM.",
+   "must": [
+    "11 AM"
+   ],
+   "forbid": [
+    "PM"
+   ]
+  },
+  {
+   "en": "The meeting starts at 7 PM.",
+   "must": [
+    "7 PM"
+   ],
+   "forbid": [
+    "AM"
+   ]
+  },
+  {
+   "en": "The meeting ends at 5 PM.",
+   "must": [
+    "5 PM"
+   ],
+   "forbid": [
+    "AM"
+   ]
+  },
+  {
+   "en": "The meeting ends at 10:15 AM.",
+   "must": [
+    "10:15 AM"
+   ],
+   "forbid": [
+    "PM"
+   ]
+  },
+  {
+   "en": "The meeting doesn't start at 8 AM.",
+   "must": [
+    "8 AM",
+    "không"
+   ],
+   "forbid": [
+    "PM"
+   ]
+  },
+  {
+   "en": "Does the meeting start at 2 PM?",
+   "must": [
+    "2 PM",
+    "không"
+   ],
+   "forbid": [
+    "AM"
+   ]
+  },
+  {
+   "en": "The deadline is June 12th.",
+   "must": [
+    "June 12th"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "The deadline is Friday.",
+   "must": [
+    "Friday"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "The deadline is not October 3rd.",
+   "must": [
+    "October 3rd",
+    "không"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "Is the deadline Monday?",
+   "must": [
+    "Monday",
+    "phải không"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "We need 40 hours.",
+   "must": [
+    "40"
+   ],
+   "forbid": [
+    "14"
+   ]
+  },
+  {
+   "en": "We need twelve MB.",
+   "must": [
+    "12",
+    "MB"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "We don't need 7 days.",
+   "must": [
+    "7",
+    "không"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "Do we need 3 weeks?",
+   "must": [
+    "3",
+    "có cần"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "It will take 20 minutes.",
+   "must": [
+    "20"
+   ],
+   "forbid": [
+    "không"
+   ]
+  },
+  {
+   "en": "It will not take 8 hours.",
+   "must": [
+    "8",
+    "không"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "Will it take 2 days?",
+   "must": [
+    "2",
+    "phải không"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "The build takes 45 seconds.",
+   "must": [
+    "45"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "The build takes 12 minutes.",
+   "must": [
+    "12"
+   ],
+   "forbid": [
+    "21"
+   ]
+  },
+  {
+   "en": "The file is 250 MB.",
+   "must": [
+    "250",
+    "MB"
+   ],
+   "forbid": [
+    "25 "
+   ]
+  },
+  {
+   "en": "The file is 3.5 GB.",
+   "must": [
+    "3.5",
+    "GB"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "The release date is April 18th.",
+   "must": [
+    "April 18th"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "We are 75 percent done.",
+   "must": [
+    "75"
+   ],
+   "forbid": [
+    "57"
+   ]
+  },
+  {
+   "en": "We are 90% done.",
+   "must": [
+    "90%"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "I am available on Thursday.",
+   "must": [
+    "Thursday"
+   ],
+   "forbid": [
+    "không"
+   ]
+  },
+  {
+   "en": "I am not available on May 9th.",
+   "must": [
+    "May 9th",
+    "không"
+   ],
+   "forbid": []
+  },
+  {
+   "en": "The store opens at 8 AM.",
+   "must": [
+    "8 AM"
+   ],
+   "forbid": [
+    "PM"
+   ]
+  },
+  {
+   "en": "The store closes at 9:30 PM.",
+   "must": [
+    "9:30 PM"
+   ],
+   "forbid": [
+    "AM"
+   ]
+  },
+  {
+   "en": "It is 6 PM.",
+   "must": [
+    "6 PM"
+   ],
+   "forbid": [
+    "AM"
+   ]
+  },
+  {
+   "en": "It is 11:45 AM.",
+   "must": [
+    "11:45 AM"
+   ],
+   "forbid": [
+    "PM"
+   ]
+  }
+ ],
+ "heldout": [
+  "Please send me the updated spreadsheet before lunch.",
+  "I think the customer was more upset about the delay than the price.",
+  "My flight lands late, so I will join the call from the airport.",
+  "Can we move the demo to the afternoon session?",
+  "The new intern has been learning our codebase very quickly.",
+  "I was wondering whether the offer includes remote work.",
+  "We should write down what we agreed on today.",
+  "The vendor promised a reply, but nothing has arrived yet.",
+  "I prefer to ask for feedback early rather than late.",
+  "Our team grew a lot over the past year.",
+  "Could you walk me through how the payment flow works?",
+  "She asked whether the contract allows a short extension.",
+  "I will bring my laptop and the signed forms tomorrow.",
+  "He explained that the server crashed because of a memory leak.",
+  "The weather was bad, so we stayed inside all weekend.",
+  "We are still waiting for legal to approve the wording.",
+  "I would rather discuss the budget in a smaller group.",
+  "That approach worked for us on the last project.",
+  "Do you know who owns the monitoring dashboard?",
+  "The reviewer pointed out a few edge cases we missed.",
+  "I have been practicing my English every evening.",
+  "Let me double-check the numbers and get back to you.",
+  "We might need a different vendor for the translation work.",
+  "Nobody told me the office would be closed on Monday.",
+  "Can you explain why the cache is cleared after every request?",
+  "I forgot to attach the diagram to the email.",
+  "Our biggest risk right now is the lack of test coverage.",
+  "The customer success team will join the second half.",
+  "It took me a while to get used to the new keyboard.",
+  "What was the hardest decision you made in your last role?"
+ ],
+ "adversarial": [
+  {
+   "en": "I can hear you now.",
+   "near": "preloaded",
+   "kind": "extra token"
+  },
+  {
+   "en": "You can hear me.",
+   "near": "preloaded",
+   "kind": "subject swap"
+  },
+  {
+   "en": "I don't hear you.",
+   "near": "preloaded",
+   "kind": "negation variant"
+  },
+  {
+   "en": "We don't understand.",
+   "near": "preloaded",
+   "kind": "subject swap"
+  },
+  {
+   "en": "I understood.",
+   "near": "preloaded",
+   "kind": "tense"
+  },
+  {
+   "en": "I do not know.",
+   "near": "preloaded",
+   "kind": "negation form"
+  },
+  {
+   "en": "I agree with them.",
+   "near": "preloaded",
+   "kind": "object swap"
+  },
+  {
+   "en": "I will fix the bug tomorrow.",
+   "near": "preloaded",
+   "kind": "extra token"
+  },
+  {
+   "en": "I fixed the bugs.",
+   "near": "preloaded",
+   "kind": "plural"
+  },
+  {
+   "en": "The build is not failing.",
+   "near": "preloaded",
+   "kind": "negation"
+  },
+  {
+   "en": "All tests failed.",
+   "near": "preloaded",
+   "kind": "opposite"
+  },
+  {
+   "en": "We don't need to write more tests.",
+   "near": "preloaded",
+   "kind": "negation"
+  },
+  {
+   "en": "The service is not back up.",
+   "near": "preloaded",
+   "kind": "negation"
+  },
+  {
+   "en": "I am available then.",
+   "near": "preloaded",
+   "kind": "negation removed"
+  },
+  {
+   "en": "Is everyone there?",
+   "near": "preloaded",
+   "kind": "near wording"
+  },
+  {
+   "en": "Thank you for having them.",
+   "near": "preloaded",
+   "kind": "object swap"
+  },
+  {
+   "en": "I have a blocker.",
+   "near": "preloaded",
+   "kind": "opposite"
+  },
+  {
+   "en": "We can't reproduce the bug.",
+   "near": "preloaded",
+   "kind": "subject swap"
+  },
+  {
+   "en": "The meeting starts at 3:30.",
+   "near": "template",
+   "kind": "no AM/PM"
+  },
+  {
+   "en": "The meeting starts at 25 PM.",
+   "near": "template",
+   "kind": "impossible time"
+  },
+  {
+   "en": "The meeting starts at 3 PM tomorrow.",
+   "near": "template",
+   "kind": "extra token"
+  },
+  {
+   "en": "The meeting will start at 3 PM.",
+   "near": "template",
+   "kind": "tense"
+  },
+  {
+   "en": "Our meeting starts at 3 PM.",
+   "near": "template",
+   "kind": "subject swap"
+  },
+  {
+   "en": "The deadline is 03/04.",
+   "near": "template",
+   "kind": "ambiguous date"
+  },
+  {
+   "en": "The deadline is March 32nd.",
+   "near": "template",
+   "kind": "impossible date"
+  },
+  {
+   "en": "We need fifteen days today.",
+   "near": "template",
+   "kind": "extra token"
+  },
+  {
+   "en": "They need 15 days.",
+   "near": "template",
+   "kind": "subject swap"
+  },
+  {
+   "en": "We need 1,000 days.",
+   "near": "template",
+   "kind": "thousands separator"
+  },
+  {
+   "en": "It took 15 hours.",
+   "near": "template",
+   "kind": "tense"
+  },
+  {
+   "en": "The build takes 1 hours.",
+   "near": "template",
+   "kind": "plural agreement"
+  },
+  {
+   "en": "The file is 15 parsecs.",
+   "near": "template",
+   "kind": "unknown unit"
+  },
+  {
+   "en": "We are 150 percent done.",
+   "near": "template",
+   "kind": "number range"
+  },
+  {
+   "en": "The meeting doesn't starts at 3 PM.",
+   "near": "template",
+   "kind": "grammar noise"
+  },
+  {
+   "en": "The store opens at 8 AM and closes at 9 PM.",
+   "near": "template",
+   "kind": "two clauses"
+  },
+  {
+   "en": "I am available on 15 days.",
+   "near": "template",
+   "kind": "slot type swap"
+  },
+  {
+   "en": "We need 20 days",
+   "near": "template",
+   "kind": "missing period"
+  },
+  {
+   "en": "Will we need 15 days.",
+   "near": "template",
+   "kind": "wrong punctuation"
+  },
+  {
+   "en": "I can hear you, can't I.",
+   "near": "preloaded",
+   "kind": "extra clause"
+  },
+  {
+   "en": "The build has passed.",
+   "near": "preloaded",
+   "kind": "tense"
+  }
+ ]
+}

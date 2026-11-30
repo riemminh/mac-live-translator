@@ -52,4 +52,5 @@ def execute_reconcile_job(
             f.status = "done"
     trace(emit, seg, "reconciliation_done")
     maybe_finalize(seg, scheduler, recent_final_en, emit, reconciled_text=rec_result, speech_pipe=speech_pipe,
-                   memory=memory, tier=hit.tier if hit else "llm", stop=stop)
+                   memory=memory, tier=hit.tier if hit else "llm", stop=stop,
+                   tier_meta=hit.meta if hit else None)
