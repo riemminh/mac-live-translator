@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from pathlib import Path
 
 from mac_live_translator.config import ENGINE_ID, ENVIT5_REVISION, MODEL_DIR
@@ -29,3 +31,24 @@ def check_model_dir(model_dir: Path = MODEL_DIR) -> Path:
     if not isinstance(data, dict) or data.get("engine_id") != ENGINE_ID or data.get("revision") != ENVIT5_REVISION:
         raise ModelNotSetUp(f"{hint} (manifest does not match engine {ENGINE_ID} revision {ENVIT5_REVISION[:7]})")
     return model_dir
+
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_model_dir(model_dir: Path) -> Path:
+    path = check_model_dir(model_dir)
+    try:
+        expected = json.loads((path / MANIFEST).read_text(encoding="utf-8"))["model_bin_sha256"]
+        if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
+            raise ValueError("invalid SHA-256")
+        if sha256_of(path / "model.bin") != expected:
+            raise ValueError("model.bin SHA-256 mismatch")
+    except (OSError, ValueError, KeyError) as exc:
+        raise ModelNotSetUp(f"Model integrity check failed: {exc}. Run: {SETUP_COMMAND}") from exc
+    return path

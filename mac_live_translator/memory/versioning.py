@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import hashlib
 
+from mac_live_translator.config import ENGINE_ID, ENVIT5_REVISION
+
 from mac_live_translator.memory.entry import POLICY_VERSION
 
 
-ENGINE_NAMESPACE = "envit5-ct2-int8@840bc881"  # translation engine behind model_generated/guard_checked entries
+ENGINE_NAMESPACE = f"{ENGINE_ID}@{ENVIT5_REVISION}"  # translation engine behind model_generated/guard_checked entries
 
 
 def namespace_policy(template_version: str | None, preloaded_version: str | None) -> int:

@@ -91,3 +91,16 @@ def test_revision_before_partial_is_buffered_not_dropped_or_misapplied():
     assert (snap.pair_id, snap.pair_vi) == (1, "bản mới")
     ui.apply_event("vietnamese_partial", {"id": 1, "text": "muộn", "status": "stable", "revision": 2, "session": 1, "latency": 1.0})
     assert ui.snapshot().caption.pair_vi == "bản mới"  # older partial after the revision stays out
+
+
+def test_pending_revision_fences_even_a_final_or_incomplete_before_partial():
+    ui = UiState()
+    ui.start_session(1)
+    ui.apply_event("english_final", {"id": 1, "text": "New sentence"})
+    ui.apply_event("translation_revision", {"id": 1, "revision": 3, "preview": "Mới"})
+    for kind in ("vietnamese_final", "translation_incomplete"):
+        for revision in ({}, {"revision": 2}):
+            assert ui.apply_event(kind, {"id": 1, "text": "Cũ", **revision}).discarded
+    assert not ui.history.rows and not ui.snapshot().banner
+    ui.apply_event("vietnamese_final", {"id": 1, "text": "Mới", "revision": 3})
+    assert ui.history.rows[0].vi == "Mới"

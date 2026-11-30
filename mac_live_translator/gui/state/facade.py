@@ -66,11 +66,15 @@ class UiState:
     def apply_event(self, kind: str, data: dict[str, Any]) -> UiChange:
         if self.session is not None and data.get("session", self.session) != self.session:
             return UiChange(discarded=True)  # late event of a previous session
+        self.metrics.telemetry(kind, data)
         if kind in SAFETY_EVENTS:
+            if kind == "translation_incomplete":
+                change = self._caption_event(kind, data)
+                if not change.discarded:
+                    self.safety.apply(kind, data)
+                return change
             before = self.safety.banner()
             self.safety.apply(kind, data)
-            if kind == "translation_incomplete":
-                return self._caption_event(kind, data)
             return UiChange(banner=self.safety.banner() != before, status=kind == "error")
         if kind == "trace":
             if "id" in data and data.get("source_start") is not None:

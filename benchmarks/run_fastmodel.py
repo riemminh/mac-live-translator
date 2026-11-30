@@ -1,8 +1,7 @@
 """Phase 05 fast-model benchmark. One warm run, run stages one at a time.
 
-  uv run --locked python -m benchmarks.run_fastmodel gemma
   uv run --locked python -m benchmarks.run_fastmodel ct2
-  uv run --locked python -m benchmarks.run_fastmodel whisper --intra 2 --beam 4 --prefix 0
+Gemma and Gemma-dependent Whisper comparison are historical.
 Raw output: benchmarks/out/fastmodel_<stage>_<ts>.jsonl (git-ignored, never overwritten).
 """
 
@@ -101,6 +100,8 @@ def main() -> int:
     ap.add_argument("--beam", type=int, default=4)
     ap.add_argument("--prefix", type=int, default=0)
     a = ap.parse_args()
+    if a.stage in ("gemma", "whisper"):
+        ap.error("Legacy Gemma benchmark retired. Use benchmarks.run_replay for EnViT5.")
     path = out_path(f"fastmodel_{a.stage}", new_run_id())
     if a.stage == "ct2":
         return stage_ct2(path)

@@ -95,16 +95,6 @@ def execute_fragment_job(
             token,
             CancelAny(stop, frag.cancel),
             on_request_start=request_start,
-            on_stats=lambda stats: emit("ollama_stats", {
-                "id": seg.id,
-                "fragment_id": frag.id,
-                "load_ms": stats.get("load_duration", 0) / 1_000_000,
-                "prompt_ms": stats.get("prompt_eval_duration", 0) / 1_000_000,
-                "eval_ms": stats.get("eval_duration", 0) / 1_000_000,
-                "prompt_eval_count": stats.get("prompt_eval_count", 0),
-                "eval_count": stats.get("eval_count", 0),
-                "text_hash": text_hash(text_en),
-            }),
             context=frag.context,
         )
     except StaleResult:

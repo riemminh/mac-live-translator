@@ -14,6 +14,8 @@ class SettingsPage(QWidget):
         row = QHBoxLayout()
         row.addWidget(self.back_btn)
         row.addStretch(1)
+        self.memory_btn = QPushButton("Quản lý bộ nhớ…")
+        row.addWidget(self.memory_btn)
         lay = QVBoxLayout(self)
         lay.addLayout(row)
         scroll = QScrollArea()  # small windows scroll instead of growing the minimum size

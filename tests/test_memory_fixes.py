@@ -31,11 +31,13 @@ def test_f4_clear_survives_full_queue(tmp_path):
     w = Writer(str(tmp_path / "m.db"), lambda s: None, lambda: 0, lambda m: None)
     for _ in range(QUEUE_MAX):
         w.put(_entry(), 0)
-    w.clear(1)  # queue is full
+    cleared = w.submit(Store.clear)
+    w.start()
+    assert cleared.result(timeout=3) == 1
+    w.stop()
     store = Store(str(tmp_path / "m.db"))
-    store.put_many([_entry()])
-    w._apply(store, [])
     assert store.db.execute("SELECT COUNT(*) FROM entries WHERE deleted=0").fetchone()[0] == 0
+    store.close()
 
 
 class _SlowPersistent:

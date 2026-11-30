@@ -26,11 +26,11 @@ class LruMemory:
                 entry.hits += 1
             return entry
 
-    def put(self, entry: Entry) -> bool:
+    def put(self, entry: Entry, replace_existing: bool = False) -> bool:
         """Store entry. Returns False when an equal or better entry already exists."""
         with self._lock:
             old = self._items.get(entry.key)
-            if old is not None and not replaces(entry.level, old.level):
+            if old is not None and not replace_existing and not replaces(entry.level, old.level):
                 self._items.move_to_end(entry.key)
                 return False
             self._items[entry.key] = entry
@@ -46,6 +46,10 @@ class LruMemory:
                 del self._items[key]
                 return
         self._items.popitem(last=False)
+
+    def delete(self, key: Key) -> None:
+        with self._lock:
+            self._items.pop(key, None)
 
     def clear(self) -> None:
         with self._lock:

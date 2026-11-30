@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-TELEMETRY = {"status", "vietnamese_partial", "english_partial", "trace", "ollama_stats", "coverage", "coverage_final"}
+TELEMETRY = {"status", "vietnamese_partial", "english_partial", "trace", "engine_inference", "coverage", "coverage_final"}
 SAFETY_EVENTS = {"error", "translation_skipped", "translation_delayed", "translation_incomplete", "health", "buffer_overflow"}
 
 

@@ -173,3 +173,25 @@ def test_get_is_dead_after_opt_out_even_if_index_refilled(tmp_path):
     m.persistent._index.put(_entry(m))
     assert m.persistent.get(_entry(m).key) is None
     m.close()
+
+
+def test_manage_persisted_edit_delete_reloads_without_old_verified_duplicate(tmp_path):
+    from mac_live_translator.memory.entry import Entry, Key
+    from mac_live_translator.memory.manage import entries, modify
+
+    path = tmp_path / "memory.db"
+    key = Key("en", "vi", EN, "full", "", 1, "translategemma:4b")
+    store = Store(str(path))
+    store.put_many([Entry(key, "Bản cũ.", "user_verified")])
+    store.close()
+    memory = open_mem(path)
+    old, = entries(memory, "Persistent")
+    modify(memory, "Persistent", old, "Bản mới đã xác minh.")
+    assert memory.lookup(EN).vi == "Bản mới đã xác minh."
+    memory.close()
+    memory = open_mem(path)
+    edited, = entries(memory, "Persistent")
+    assert edited.vi == "Bản mới đã xác minh."
+    modify(memory, "Persistent", edited, None)
+    assert memory.lookup(EN) is None and entries(memory, "Persistent") == []
+    memory.close()

@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
         memory.close()
     summary = summarize(log.rows)
     log.emit("replay_summary", summary)
-    print({k: summary[k] for k in ("hits", "llm_calls", "per_pass")})
+    print({k: summary[k] for k in ("hits", "engine_calls", "per_pass")})
     log.emit("end", {"errors": errors, "dropped": dropped})
     out = out_path("replay", run_id)
     log.write(out)

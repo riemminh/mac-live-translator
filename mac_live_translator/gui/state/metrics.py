@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, deque
 from typing import Any
 
 MIN_SAMPLES = 5  # shortcut: fixed minimum for P50/P95; make configurable if the debug drawer needs it
-TIERS = ("session_exact", "persistent_exact", "preloaded_exact", "template", "llm")
+TIERS = ("session_exact", "persistent_exact", "preloaded_exact", "template", "engine")
 SERIES = ("first_en", "first_vi_applied", "first_vi_received", "final")
 
 
@@ -34,12 +34,37 @@ class MetricsModel:
         self.per_seg: dict[int, dict[str, Any]] = {}
         self.counts: Counter[str] = Counter()
         self.backlog: int | None = None
+        self.inference: deque[float] = deque(maxlen=max_segments)
+        self.runtime: Counter[str] = Counter()
+        self.asr_ms: float | None = None
+        self.peak_rss_mib: float | None = None
 
     def reset(self) -> None:
         self.onset.clear()
         self.per_seg.clear()
         self.counts.clear()
-        self.backlog = None
+        self.backlog = self.asr_ms = self.peak_rss_mib = None
+        self.inference.clear()
+        self.runtime.clear()
+
+    def telemetry(self, kind: str, d: dict[str, Any]) -> None:
+        if kind == "engine_inference":
+            self.inference.append(d["seconds"])
+            self.runtime["inference"] += 1
+            self.runtime["inference:" + d["job"]] += 1
+        elif kind == "engine_request_outcome":
+            self.runtime["request:" + d["outcome"]] += 1
+        elif kind == "memory_lookup":
+            self.runtime["lookups"] += 1
+            self.runtime["lookup:" + str(d.get("tier") or "miss")] += 1
+        elif kind == "memory_commit":
+            self.runtime["commits"] += 1
+            self.runtime["rejected"] += int(not d["stored"])
+        elif kind == "asr_latency":
+            self.asr_ms = d["ms"]
+        elif kind == "health":
+            self.backlog = d.get("translation_backlog", self.backlog)
+            self.peak_rss_mib = d.get("peak_rss_mib", self.peak_rss_mib)
 
     def _row(self, seg_id: int) -> dict[str, Any]:
         if seg_id not in self.per_seg and len(self.per_seg) >= self.max_segments:
@@ -65,7 +90,7 @@ class MetricsModel:
             row["final"] = d.get("latency")
             row["first_vi_received"] = d.get("first_token_received_latency")
             row["tier"] = d.get("tier")
-            self.counts["tier:" + str(d.get("tier") or "unknown")] += 1
+            self.counts["tier:" + self.source(row["tier"])] += 1
             if row["first_vi_applied"] is None and seg_id in self.onset:
                 row["first_vi_applied"] = now - self.onset[seg_id]  # final was the first VI the UI ever applied
         elif kind == "vietnamese_cancelled":
@@ -75,16 +100,23 @@ class MetricsModel:
         elif kind == "coverage":
             self.backlog = d.get("queue_size")
 
+    @staticmethod
+    def source(tier: str | None) -> str:
+        return "engine" if tier == "llm" else tier or "unknown"
+
     def tier_stats(self) -> dict[str, Any]:
-        """Finals per source tier, LLM calls and hit rate over all finals. hit_rate is None (N/A) with no finals."""
+        """Finals per source tier. Engine calls are counted separately at the CT2 batch."""
         tiers = {t: self.counts.get("tier:" + t, 0) for t in TIERS}
         total = sum(self.counts[k] for k in self.counts if k.startswith("tier:"))
-        llm = tiers["llm"] + self.counts.get("tier:unknown", 0)  # a final with no tier label counts as an LLM call
-        return {**tiers, "total": total, "llm_calls": llm, "hit_rate": (total - llm) / total if total else None}
+        hits = sum(tiers[t] for t in TIERS if t != "engine")
+        return {**tiers, "total": total, "hit_rate": hits / total if total else None}
 
     def snapshot(self) -> dict[str, Any]:
         out: dict[str, Any] = {"backlog": self.backlog, "counts": dict(self.counts), "segments": len(self.per_seg)}
         out["tiers"] = self.tier_stats()
+        out.update(runtime=dict(self.runtime), asr_ms=self.asr_ms, peak_rss_mib=self.peak_rss_mib)
+        samples = list(self.inference)
+        out["translation"] = {"n": len(samples), "p50": percentile(samples, 50), "p95": percentile(samples, 95)}
         for name in SERIES:
             vals = [r[name] for r in self.per_seg.values() if r[name] is not None]
             out[name] = {"n": len(vals), "p50": percentile(vals, 50), "p95": percentile(vals, 95)}

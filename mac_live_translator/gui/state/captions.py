@@ -147,6 +147,8 @@ class CaptionState:
 
     def _final_allowed(self, s: SegState, rev: int | None) -> bool:
         """A stored final is replaced (an incomplete never) only by a strictly newer revision; a cancelled or older run never lands."""
+        if s.pending_rev is not None and (rev is None or rev < s.pending_rev[0]):
+            return False
         if s.vi_status == "incomplete":
             return False  # an incomplete result is terminal for the id
         if s.vi_status == "final":

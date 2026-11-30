@@ -22,16 +22,24 @@ def find_device(devs: list[dict], name: str, key: str) -> int:
 def build_config(values: dict[str, Any], devs: list[dict], identity: Any, whisper_dir: str) -> Config:
     """`identity` is a callable index -> fingerprint (device_identity); `whisper_dir` the prepared model path."""
     i, o = find_device(devs, values["input"], "max_input_channels"), find_device(devs, values["output"], "max_output_channels")
-    persistent = bool(values.get("persistent_memory"))
-    domains = tuple(d for d in values.get("memory_domains", DOMAINS) if d in DOMAINS)
-    memory = values.get("mode") == "hybrid" and bool(values.get("session_memory", True))
     return Config(
         input_device=i, input_name=devs[i]["name"], output_device=o, output_name=devs[o]["name"],
         sample_rate=48_000, chunk_seconds=4.0, min_rms=0.004, voice="", whisper_model=whisper_dir,
         translation_model=TRANSLATION_MODEL, speak=False, max_lag=12.0, output_identity=identity(o),
+        **memory_options(values),
+    )
+
+
+def memory_options(values: dict[str, Any]) -> dict[str, Any]:
+    persistent = bool(values.get("persistent_memory"))
+    domains = tuple(d for d in values.get("memory_domains", DOMAINS) if d in DOMAINS)
+    memory = values.get("mode") == "hybrid" and bool(values.get("session_memory", True))
+    return dict(
         memory_enabled=memory, memory_persistent=persistent and memory, memory_db_path=str(PERSISTENT_DB) if persistent and memory else "",
         memory_domains=domains, memory_templates=bool(values.get("memory_templates", True)),
         memory_preloaded=bool(values.get("memory_preloaded", True)),
+        memory_session_cap=int(values.get("memory_session_cap", 2000)),
+        memory_index_cap=int(values.get("memory_index_cap", 10_000)),
     )
 
 

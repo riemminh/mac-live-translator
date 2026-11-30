@@ -48,12 +48,16 @@ class Store:
         rows = self.db.execute(
             "SELECT text, kind, scope, vi, level, origin, updated, hits FROM entries "
             "WHERE deleted = 0 AND src = ? AND tgt = ? AND ((policy = ? AND model = ?) OR level = 'user_verified') "
-            + only + "ORDER BY (policy = ? AND model = ?) DESC, hits DESC, updated DESC LIMIT ?",
+            + only + f"ORDER BY {_RANK_SQL.format(t='')} DESC, (policy = ? AND model = ?) DESC, hits DESC, updated DESC LIMIT ?",
             (src, tgt, policy, model, policy, model, limit),
         ).fetchall()
         return [Entry(Key(src, tgt, r[0], r[1], r[2], policy, model), r[3], r[4], r[5], r[6], r[7]) for r in rows]
 
-    def put_many(self, entries: list[Entry]) -> None:
+    def put_many(self, entries: list[Entry]) -> int:
+        with self.db:
+            return self._put_many(entries)
+
+    def _put_many(self, entries: list[Entry]) -> int:
         """Upsert. A stored row is replaced only by a strictly higher level, or when it was deleted."""
         rank = _RANK_SQL.format(t="entries.")
         new_rank = _RANK_SQL.format(t="excluded.")
@@ -68,8 +72,18 @@ class Store:
             (k.src, k.tgt, k.text, k.kind, k.scope, k.policy, k.model, e.vi, e.level, e.origin, e.updated, e.hits)
             for e in entries for k in (e.key,) if e.level in RANK
         ]
+        return self.db.executemany(sql, rows).rowcount
+
+    def change(self, key: Key, replacement: Entry | None) -> None:
+        """Remove eligible copies, including carried-over approvals, in one transaction."""
         with self.db:
-            self.db.executemany(sql, rows)
+            self.db.execute(
+                "UPDATE entries SET deleted=1 WHERE src=? AND tgt=? AND text=? AND kind=? AND scope=? "
+                "AND ((policy=? AND model=?) OR level='user_verified')",
+                (key.src, key.tgt, key.text, key.kind, key.scope, key.policy, key.model),
+            )
+            if replacement is not None:
+                self._put_many([replacement])
 
     def clear(self) -> int:
         """Logical delete of every entry. Returns the number of rows marked."""

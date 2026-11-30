@@ -7,14 +7,15 @@ from typing import Callable
 
 from mac_live_translator.config import Config
 from mac_live_translator.gui.event_drain import EventBuffer
+from mac_live_translator.gui.memory_workspace import MemoryWorkspace
 
 RunFn = Callable[[Config, Callable[[str, dict], None], threading.Event, int], None]
 
 
-def default_run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, session_id: int) -> None:
+def default_run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, session_id: int, workspace: MemoryWorkspace | None = None) -> None:
     from mac_live_translator.pipeline.live import run  # lazy: keeps import of the window light
 
-    run(cfg, emit, stop, session_id)
+    run(cfg, emit, stop, session_id, workspace.session_memory if workspace else None)
 
 
 class SessionRunner:
@@ -22,6 +23,7 @@ class SessionRunner:
 
     def __init__(self, run_fn: RunFn = default_run) -> None:
         self.buffer = EventBuffer()
+        self.memory = MemoryWorkspace()
         self.session_id = 0
         self.starts = 0  # number of pipeline threads ever started (tests assert it stays 1 across view switches)
         self._run_fn = run_fn
@@ -47,7 +49,11 @@ class SessionRunner:
 
         def work() -> None:
             try:
-                self._run_fn(make_config(), post, stop, sid)
+                cfg = make_config()
+                if self._run_fn is default_run:
+                    default_run(cfg, post, stop, sid, self.memory)
+                else:
+                    self._run_fn(cfg, post, stop, sid)
             except Exception as exc:  # fatal: the window shows it until restart
                 post("error", {"text": str(exc), "fatal": True, "session": sid})
             finally:
@@ -59,6 +65,16 @@ class SessionRunner:
 
     def stop(self) -> None:
         self._stop.set()
+
+    def close_memory_when_stopped(self) -> None:
+        # A startup in progress may itself be waiting on the manager executor.
+        def close() -> None:
+            if self._thread is not None:
+                self._thread.join()
+            self.memory.tasks.submit(self.memory.release)
+            self.memory.tasks.shutdown()
+
+        threading.Thread(target=close, name="memory-shutdown").start()
 
     def join(self, timeout: float = 2.0) -> None:
         if self._thread is not None:

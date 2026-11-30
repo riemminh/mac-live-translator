@@ -26,7 +26,7 @@ EVENT_TRANSLATION_SKIPPED = "translation_skipped"
 EVENT_TRACE = "trace"
 EVENT_COVERAGE = "coverage"
 EVENT_COVERAGE_FINAL = "coverage_final"
-EVENT_OLLAMA_STATS = "ollama_stats"
+EVENT_ENGINE_INFERENCE = "engine_inference"
 
 # Type alias for event posting
 EventCallback = Callable[[str, dict[str, Any]], None]

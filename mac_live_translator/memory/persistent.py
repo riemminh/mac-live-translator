@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 from typing import Callable
+
+from concurrent.futures import Future
 
 from mac_live_translator.memory.entry import USER_VERIFIED, Entry, Key
 from mac_live_translator.memory.session import LruMemory
@@ -27,7 +30,7 @@ class PersistentMemory:
         self._gen = 0
         self._enabled = True
         self._lock = threading.Lock()
-        self._writer = Writer(path, self._load, lambda: self._gen, on_error)
+        self._writer = Writer(path, self._load, lambda: self._gen, on_error, self._index_saved)
         self._writer.start()
 
     @property
@@ -39,10 +42,58 @@ class PersistentMemory:
             gen = self._gen
         entries = store.load(self.src, self.tgt, self.policy, self.model, self.index_cap,
                              verified_only=not self.allow_unverified)  # unverified legacy rows stay on disk, unused
+        index = LruMemory(self.index_cap)
+        for entry in entries:
+            index.put(entry)
         with self._lock:
-            if self._enabled and gen == self._gen:  # skip if disabled or cleared while loading
+            if self._enabled and gen == self._gen:
+                self._index = index
+
+    def _index_saved(self, entries: list[Entry], gen: int) -> None:
+        with self._lock:
+            if self._enabled and gen == self._gen:
                 for entry in entries:
-                    self._index.put(entry)
+                    self._index.put(replace(entry))
+
+    def submit(self, operation: Callable[[Store], object]) -> Future:
+        def apply(store: Store) -> object:
+            if not self.enabled:
+                raise RuntimeError("Persistent Memory is disabled")
+            return operation(store)
+        return self._writer.submit(apply)
+
+    def change(self, key: Key | None, replacement: Entry | None = None) -> Future:
+        def apply(store: Store) -> int:
+            rows = store.clear() if key is None else 0
+            if key is not None:
+                store.change(key, replacement)
+            with self._lock:
+                if key is None:
+                    self._index.clear()
+                else:
+                    self._index.delete(key)
+                if self._enabled and replacement is not None:
+                    self._index.put(replacement)
+            return rows
+        return self.submit(apply)
+
+    def entries(self) -> Future:
+        def load(store: Store) -> list[Entry]:
+            rows = store.load(self.src, self.tgt, self.policy, self.model, -1,
+                              verified_only=not self.allow_unverified)
+            hits = {entry.key: entry.hits for entry in self._index.entries()}
+            unique: dict[Key, Entry] = {}
+            for entry in rows:
+                unique.setdefault(entry.key, replace(entry, hits=hits.get(entry.key, entry.hits)))
+            return list(unique.values())
+        return self.submit(load)
+
+    def save_import(self, rows: list[Entry]) -> Future:
+        def save(store: Store) -> int:
+            count = store.put_many(rows)
+            self._load(store)
+            return count
+        return self.submit(save)
 
     def _usable(self, entry: Entry) -> bool:
         return self.allow_unverified or entry.level == USER_VERIFIED
@@ -56,20 +107,18 @@ class PersistentMemory:
         with self._lock:
             if not self._enabled or gen != self._gen or not self._usable(entry):
                 return False  # unverified entries are session-only unless allow_unverified
-            self._index.put(entry)
-        return self._writer.put(entry, gen)
+            return self._writer.put(entry, gen)
 
     @property
     def generation(self) -> int:
         return self._gen
 
     def clear(self) -> int:
-        """Forget everything: bump the generation (drops queued older writes), empty RAM, mark rows deleted."""
+        """Fence queued writes, then clear SQLite and publish the successful change."""
         with self._lock:
             self._gen += 1
-            self._index.clear()
-            gen = self._gen
-        return int(self._writer.clear(gen))
+            result = self.change(None)
+        return int(not result.done() or result.exception() is None)
 
     def disable(self) -> None:
         """Stop all reads and writes and purge the RAM index. Rows already on disk stay until clear()."""
@@ -78,6 +127,6 @@ class PersistentMemory:
             self._gen += 1
             self._index.clear()
 
-    def stop(self) -> None:
+    def stop(self, timeout: float | None = 3.0) -> None:
         """Flush pending writes (best effort, bounded wait) and end the writer thread."""
-        self._writer.stop()
+        self._writer.stop(timeout)

@@ -107,3 +107,14 @@ def test_export_merges_persistent_and_session_without_duplicates(tmp_path):
     assert wait_for(lambda: len(pm._index) == 1)
     assert export_json(m, str(tmp_path / "o.json"), include_session=True) == 1
     m.close()
+
+
+def test_foreign_model_output_requires_explicit_user_verification():
+    memory = TranslationMemory("envit5-ct2-int8")
+    packet = json.loads(doc([GOOD, {**GOOD, "verified": True}]))
+    packet["model"] = "translategemma:4b"
+    preview = preview_import(json.dumps(packet), memory)
+    assert len(preview.rejected) == 1
+    assert apply_import(preview, memory) == 0
+    assert apply_import(preview, memory, confirm_verified=True) == 1
+    assert memory.lookup(GOOD["en"]).level == "user_verified"

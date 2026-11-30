@@ -1,4 +1,4 @@
-import json
+import pytest
 
 from benchmarks import run_text
 from benchmarks.report import render
@@ -67,16 +67,23 @@ def test_report_reads_old_rss_key():
     assert "max 900" in render(rows)
 
 
-def test_main_exit_nonzero_and_unique_file(tmp_path, monkeypatch):
-    import sys, types
-    monkeypatch.setattr(run_text, "loaded_model_mem_mb", lambda: {})
-    monkeypatch.setattr(run_text, "unload_and_verify", bad_unload)
-    monkeypatch.setattr(run_text, "system_snapshot", lambda: {"git_head": "x", "ts": "t"})
-    ol = types.ModuleType("mac_live_translator.translation.ollama")
-    ol.check_ollama = lambda m: None
-    ol.translate_stream = fake_translate
-    monkeypatch.setitem(sys.modules, "mac_live_translator.translation.ollama", ol)
+@pytest.mark.parametrize("cli,args", [
+    ("run_text", []), ("run_memory", []), ("run_phase04", []),
+    ("run_fastmodel", ["gemma"]), ("run_fastmodel", ["whisper"]),
+])
+def test_legacy_cli_refuses_to_write_mislabeled_results(tmp_path, monkeypatch, capsys, cli, args):
+    import importlib
+    import sys
+
+    cli_module = importlib.import_module("benchmarks." + cli)
     out = tmp_path / "o.jsonl"
-    assert run_text.main(["--cold-runs", "2", "--warm-runs", "1", "--limit", "2", "--out", str(out)]) == 1
-    rows = [json.loads(l) for l in out.read_text().splitlines()]
-    assert rows[0]["cold_runs"] == 2 and rows[0]["run_id"]
+    if cli != "run_fastmodel":
+        args = ["--out", str(out), *args]
+    if hasattr(cli_module, "out_path"):
+        monkeypatch.setattr(cli_module, "out_path", lambda *a: pytest.fail("created output path"))
+    monkeypatch.setattr(sys, "argv", [cli, *args])
+    with pytest.raises(SystemExit) as error:
+        cli_module.main()
+    assert error.value.code == 2
+    assert "Legacy Gemma" in capsys.readouterr().err
+    assert not out.exists()

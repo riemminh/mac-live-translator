@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import queue
+import resource
 import threading
 import time
 from collections import deque
@@ -16,14 +17,17 @@ from mac_live_translator.asr.whisper import ASR_RATE, prepare_whisper, transcrib
 from mac_live_translator.audio.devices import device_identity
 from mac_live_translator.audio.routing import check_route
 from mac_live_translator.config import Config
-from mac_live_translator.memory.engine import build_memory
+from mac_live_translator.memory.engine import TranslationMemory, build_memory
 from mac_live_translator.pipeline.session import SessionEmitter
 from mac_live_translator.translation.envit5 import check_ready
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.worker import run_translation_worker
 
 
-def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, session_id: int = 0) -> None:
+MemoryFactory = Callable[[Config, Callable[[str, dict], None]], TranslationMemory | None]
+
+
+def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, session_id: int = 0, memory_factory: MemoryFactory | None = None) -> None:
     """Initialize audio routing, warm models, and coordinate streaming workers until stop is set.
 
     Events are stamped with `session_id` and dropped once this call returns, so threads that
@@ -31,12 +35,15 @@ def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, s
     """
     gate = SessionEmitter(emit, session_id)
     try:
-        _run(cfg, gate, stop)
+        if memory_factory is None:
+            _run(cfg, gate, stop)
+        else:
+            _run(cfg, gate, stop, memory_factory)
     finally:
         gate.close()
 
 
-def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) -> None:
+def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, memory_factory: MemoryFactory | None = None) -> None:
     check_route(cfg)
     emit("status", {"text": "Loading local models…"})
     check_ready()  # model dir + manifest, then load and warm the single engine; a no-op after the first Start
@@ -52,7 +59,9 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
     errors: queue.Queue[Exception] = queue.Queue()
     dropped = {"audio": 0, "translation": 0}
     recent_final_en: deque[str] = deque(maxlen=2)
-    memory = build_memory(cfg, emit)
+    memory = (memory_factory or build_memory)(cfg, emit)
+    if memory is not None:
+        memory.emit = emit
     seq = 0
 
     def capture(indata: np.ndarray, frames: int, timing: object, status: sd.CallbackFlags) -> None:
@@ -105,7 +114,7 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
             blocksize=int(cfg.sample_rate * 0.02),
             callback=capture,
         ) as stream:
-            next_health = time.monotonic() + 5
+            next_health = time.monotonic()
             while not stop.wait(0.2):
                 if not stream.active:
                     raise RuntimeError("BlackHole capture stopped")
@@ -113,9 +122,10 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
                     raise RuntimeError("Headphone output changed; restart")
                 if time.monotonic() >= next_health:
                     with cv:
-                        backlog = len(scheduler.high_jobs) + len(scheduler.low_jobs)
-                    emit("health", {"dropped": dropped.copy(), "translation_backlog": backlog})
-                    next_health = time.monotonic() + 5
+                        backlog = len(scheduler.high_jobs) + len(scheduler.low_jobs) + int(scheduler.speculative_job is not None)
+                    emit("health", {"dropped": dropped.copy(), "translation_backlog": backlog,
+                                    "peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20})
+                    next_health = time.monotonic() + 0.5
         if not errors.empty():
             raise errors.get_nowait()
     finally:
@@ -124,6 +134,6 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
             cv.notify_all()
         for worker in workers:
             worker.join(timeout=3)
-        if memory is not None:
+        if memory is not None and memory_factory is None:
             memory.close()  # flushes the background writer (bounded wait)
 

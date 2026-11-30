@@ -66,15 +66,23 @@ def test_tier_counts_and_hit_rate():
     for i, t in enumerate(["llm", "template", "preloaded_exact", "session_exact", "persistent_exact", "llm"], 1):
         final(ui, i, t, template_id="x")
     t = ui.metrics_snapshot()["tiers"]
-    assert (t["llm"], t["template"], t["preloaded_exact"], t["session_exact"], t["persistent_exact"]) == (2, 1, 1, 1, 1)
-    assert t["total"] == 6 and t["llm_calls"] == 2 and t["hit_rate"] == pytest.approx(4 / 6)
+    assert (t["engine"], t["template"], t["preloaded_exact"], t["session_exact"], t["persistent_exact"]) == (2, 1, 1, 1, 1)
+    assert t["total"] == 6 and t["hit_rate"] == pytest.approx(4 / 6)
 
 
 def test_drawer_text_na_and_values():
-    assert "Nguồn dịch: N/A" in format_metrics({"tiers": {"total": 0, "hit_rate": None}})
+    assert "Nguồn dịch: N/A" in format_metrics({})
     ui = UiState()
     ui.start_session(1)
-    final(ui, 1, "template")
-    final(ui, 2, "llm")
+    for job in ("fragment", "speculative", "speculative", "reconcile", "reconcile"):
+        ui.apply_event("engine_inference", {"job": job, "seconds": 0.12})
+    ui.apply_event("engine_request_outcome", {"outcome": "stale"})
+    ui.apply_event("memory_lookup", {"tier": "template"})
+    ui.apply_event("memory_lookup", {"tier": None})
+    ui.apply_event("asr_latency", {"ms": 185})
+    ui.apply_event("memory_commit", {"stored": False})
     text = format_metrics(ui.metrics_snapshot())
-    assert "template=1" in text and "llm=1" in text and "LLM calls=1" in text and "hit rate=50%" in text
+    assert "fragment=1 · speculative=2 · reconcile=2" in text
+    assert "P50 0.12s · P95 0.12s · n=5" in text
+    assert "Template 50.0%" in text and "stale: 1" in text and "185.0 ms" in text
+    assert "Cache từ chối: 1 / 1" in text

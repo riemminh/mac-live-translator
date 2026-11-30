@@ -76,7 +76,9 @@ def run_asr_worker(
         else:
             signal = np.concatenate(tuple(audio))[-int(7 * rate):]
             pcm = scipy.signal.resample_poly(signal, ASR_RATE, rate).astype(np.float32)
+            decode_start = time.monotonic()
             text = transcribe(pcm, cfg.whisper_model).strip()
+            emit("asr_latency", {"ms": (time.monotonic() - decode_start) * 1000})
         now = time.monotonic()
         trace_id(emit, seg.id, "asr_decode", final=final, reused=reused, ms=(now - t0) * 1000, audio_s=samples / rate)
         last_decode = now

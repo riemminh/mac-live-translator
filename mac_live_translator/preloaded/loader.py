@@ -9,7 +9,9 @@ user_verified correction replaces it. Lookup is exact on normalize(): case and p
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+import threading
+from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from mac_live_translator.memory.entry import GUARD_CHECKED, POLICY_VERSION, Entry, Key
@@ -35,10 +37,20 @@ class PreloadedSet:
     domains: tuple[str, ...]
     duplicates: tuple[str, ...]  # identical repeats that were dropped (reported, not an error)
     _index: dict[str, PackEntry]
+    _hits: Counter[str] = field(default_factory=Counter, compare=False, repr=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, compare=False, repr=False)
 
     def lookup(self, text: str) -> PreloadedHit | None:
         hit = self._index.get(normalize(text))
-        return PreloadedHit(hit.vi, hit.domain, hit.pack_version) if hit else None
+        if hit is None:
+            return None
+        with self._lock:
+            self._hits[hit.en] += 1
+        return PreloadedHit(hit.vi, hit.domain, hit.pack_version)
+
+    def hit_counts(self) -> dict[str, int]:
+        with self._lock:
+            return dict(self._hits)
 
     @staticmethod
     def to_entry(e: PackEntry, model: str, policy: int = POLICY_VERSION) -> Entry:

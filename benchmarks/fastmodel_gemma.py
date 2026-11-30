@@ -1,4 +1,4 @@
-"""TranslateGemma via the production translate_stream (Ollama, local). Needs Ollama running."""
+"""Historical Gemma harness. A backend must be explicitly supplied by a test or caller."""
 
 from __future__ import annotations
 
@@ -11,8 +11,7 @@ from benchmarks.run_text import one_request
 
 
 def _translate() -> Callable:
-    from mac_live_translator.translation.ollama import translate_stream
-    return translate_stream
+    raise RuntimeError("Legacy Gemma benchmark retired. Use benchmarks.run_replay for EnViT5.")
 
 
 def run_pass(sents: list[dict], model: str, sink: JsonlAppender, label: str,

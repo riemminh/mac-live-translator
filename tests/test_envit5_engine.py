@@ -102,7 +102,7 @@ def test_runtime_import_is_offline():
 
 def test_engine_loads_once_and_is_reused(monkeypatch, tmp_path):
     import types
-    made = []
+    made, checks = [], []
 
     class Tr:
         def __init__(self, *a, **k):
@@ -118,8 +118,21 @@ def test_engine_loads_once_and_is_reused(monkeypatch, tmp_path):
 
     monkeypatch.setitem(sys.modules, "ctranslate2", types.SimpleNamespace(Translator=Tr))
     monkeypatch.setitem(sys.modules, "sentencepiece", types.SimpleNamespace(SentencePieceProcessor=Sp))
-    monkeypatch.setattr(envit5, "check_model_dir", lambda d: tmp_path)
+    monkeypatch.setattr(envit5, "check_model_dir", lambda d: checks.append(d) or tmp_path)
     eng = envit5.Envit5Engine(tmp_path)
     eng.load(); eng.load(); eng.translate("Hi.")
-    assert eng.loads == 1 and len(made) == 1
+    assert eng.loads == 1 and len(made) == 1 and checks == [tmp_path]
     assert (made[0]["compute_type"], made[0]["intra_threads"], made[0]["inter_threads"]) == ("int8", 2, 1)
+
+
+def test_startup_rejects_modified_model_bin(tmp_path):
+    from mac_live_translator.translation.model_files import sha256_of
+
+    for name in ("model.bin", "spiece.model", "shared_vocabulary.json", "config.json"):
+        (tmp_path / name).write_bytes(b"original")
+    model_file = tmp_path / "model.bin"
+    manifest = {"engine_id": ENGINE_ID, "revision": ENVIT5_REVISION, "model_bin_sha256": sha256_of(model_file)}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    model_file.write_bytes(b"corrupt")
+    with pytest.raises(ModelNotSetUp, match="SHA-256 mismatch"):
+        envit5.Envit5Engine(tmp_path).load()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
 from mac_live_translator.memory.engine import TranslationMemory
@@ -35,6 +36,7 @@ class ImportPreview:
     persistent_generation: int = 0
     duplicates: int = 0
     verified_requested: set[Key] = field(default_factory=set)
+    foreign_model: bool = False
 
     @property
     def ok(self) -> bool:
@@ -51,13 +53,22 @@ def export_json(memory: TranslationMemory, path: str, include_session: bool = Fa
         for e in src.entries():
             if e.key.kind == "full" and (e.key not in best or RANK[e.level] > RANK[best[e.key].level]):
                 best[e.key] = e
-    # scope is the context fingerprint for short replies, so they re-import into the same context
-    rows = [{"en": e.key.text, "vi": e.vi, "scope": e.key.scope, "verified": e.level == USER_VERIFIED}
-            for e in best.values()]
+    return write_entries(memory, path, best.values())
+
+
+def write_entries(memory: TranslationMemory, path: str, entries: Iterable[Entry],
+                  include_fragments: bool = False) -> int:
+    rows = [{"en": e.key.text, "vi": e.vi, "scope": e.key.scope, "verified": e.level == USER_VERIFIED,
+             **({"kind": e.key.kind} if include_fragments else {})} for e in entries]
+    if len(rows) > MAX_ENTRIES:
+        raise ValueError("Quá nhiều mục cho một tệp JSON.")
     doc = {"schema": SCHEMA, "version": VERSION, "src_lang": memory.src, "tgt_lang": memory.tgt,
            "model": memory.model, "entries": rows}
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, ensure_ascii=False, indent=1)
+    raw = json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8")
+    if len(raw) > MAX_BYTES:
+        raise ValueError("Tệp JSON vượt quá giới hạn kích thước.")
+    with open(path, "wb") as fh:
+        fh.write(raw)
     return len(rows)
 
 
@@ -83,6 +94,7 @@ def preview_import(raw: str | bytes, memory: TranslationMemory) -> ImportPreview
         out.errors.append(f"entries must be a list of at most {MAX_ENTRIES}")
     if out.errors:
         return out
+    out.foreign_model = doc.get("model", memory.model) != memory.model
     seen: set[Key] = set()
     for i, row in enumerate(doc["entries"]):
         key, entry = _row(row, memory)
@@ -90,6 +102,8 @@ def preview_import(raw: str | bytes, memory: TranslationMemory) -> ImportPreview
             out.errors.append(f"entry {i} invalid")
         elif (why := _refusal(entry, memory)) is not None:
             out.rejected.append(f"entry {i} rejected: {why}")
+        elif out.foreign_model and row.get("verified") is not True:
+            out.rejected.append(f"entry {i} rejected: different model")
         elif key in seen:
             out.duplicates += 1
         else:
@@ -109,7 +123,10 @@ def _row(row: object, memory: TranslationMemory) -> tuple[Key | None, Entry | No
     en, vi = normalize(en), normalize(vi)
     if not en or not vi or len(en) > MAX_TEXT or len(vi) > MAX_TEXT or "<think>" in vi.casefold():
         return None, None
-    key = Key(memory.src, memory.tgt, en, "full", scope, memory.policy, memory.model)
+    kind = row.get("kind", "full")
+    if kind not in ("full", "fragment"):
+        return None, None
+    key = Key(memory.src, memory.tgt, en, kind, scope, memory.policy, memory.model)
     return key, Entry(key, vi, MODEL_GENERATED, "import")
 
 
@@ -126,7 +143,7 @@ def _refusal(entry: Entry, memory: TranslationMemory) -> str | None:
     return None
 
 
-def apply_import(preview: ImportPreview, memory: TranslationMemory, confirm_verified: bool = False) -> int:
+def apply_import(preview: ImportPreview, memory: TranslationMemory, confirm_verified: bool = False, *, persist: bool = True) -> int:
     """Store a valid preview. Entries are unverified unless the file asks for it AND confirm_verified is True.
 
     Returns the stored count. Stores nothing when the preview has errors or when the memory was reset, cleared or
@@ -140,9 +157,11 @@ def apply_import(preview: ImportPreview, memory: TranslationMemory, confirm_veri
         entry = replace(entry)
         if confirm_verified and entry.key in preview.verified_requested:
             entry.level = USER_VERIFIED
+        elif preview.foreign_model:
+            continue
         elif entry.key.scope == CURATED_SCOPE:
             if is_ambiguous(entry.key.text):
                 continue  # context-independent only when confirmed verified
             entry.key = replace(entry.key, scope="")
         out.append(entry)
-    return memory.store_imported(out, preview.generation, preview.persistent_generation)
+    return memory.store_imported(out, preview.generation, preview.persistent_generation, persist=persist)

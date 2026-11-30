@@ -1,24 +1,14 @@
-"""Baseline text translation benchmark: verified-cold runs, then warm runs.
-
-Uses the production `translate_stream` unchanged, against local Ollama only.
-Run ONE at a time:
-  uv run --locked python -m benchmarks.run_text --cold-runs 5 --warm-runs 3
-Exit status is non-zero if any request failed or any cold run was invalid.
-Raw output goes to benchmarks/out/ (git-ignored, never overwritten, never deleted).
-"""
+"""Retired Gemma CLI and reusable benchmark helpers for historical reports."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import threading
 import time
 from pathlib import Path
 from typing import Callable
 
-from benchmarks.common import (
-    ROOT, file_sha256, loaded_model_mem_mb, new_run_id, out_path, system_snapshot, write_jsonl,
-)
+from benchmarks.common import loaded_model_mem_mb
 from benchmarks.ollama_ctl import unload_and_verify
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "text_en.json"
@@ -80,7 +70,6 @@ def exit_status(rows: list[dict]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     from mac_live_translator.config import TRANSLATION_MODEL
-    from mac_live_translator.translation.ollama import check_ollama, translate_stream
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=TRANSLATION_MODEL)
@@ -90,24 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="")
     args = ap.parse_args(argv)
 
-    check_ollama(args.model)
-    sentences = json.loads(FIXTURE.read_text(encoding="utf-8"))["sentences"]
-    if args.limit:
-        sentences = sentences[: args.limit]
-    run_id = new_run_id()
-    meta = {"type": "meta", "run_id": run_id, "model": args.model,
-            "fixture_sha256": file_sha256(FIXTURE), "n_sentences": len(sentences),
-            "cold_runs": args.cold_runs, "warm_runs": args.warm_runs,
-            "runner": "benchmarks/run_text.py", **system_snapshot()}
-    rows = [meta] + run_benchmark(sentences, args.model, args.cold_runs, args.warm_runs,
-                                  translate_stream)
-    out = Path(args.out) if args.out else out_path("text", run_id)
-    write_jsonl(out, rows)
-    print(out.relative_to(ROOT) if out.is_relative_to(ROOT) else out)
-    status = exit_status(rows)
-    if status:
-        print("FAILED: invalid cold run(s) or failed request(s); see output file")
-    return status
+    ap.error("Legacy Gemma benchmark retired. Use benchmarks.run_replay for EnViT5.")
 
 
 if __name__ == "__main__":

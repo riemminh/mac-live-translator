@@ -19,7 +19,6 @@ from mac_live_translator.memory.versioning import namespace_policy
 
 DB_ENV = "MAC_LIVE_TRANSLATOR_MEMORY_DB"
 
-
 @dataclass(frozen=True)
 class Hit:
     vi: str
@@ -30,7 +29,6 @@ class Hit:
 
 class TranslationMemory:
     """Session LRU plus optional persistent store. Safe to call from any thread."""
-
     def __init__(self, model: str, session_cap: int = 2000, persistent: PersistentMemory | None = None,
                  src: str = "en", tgt: str = "vi", chain: Chain | None = None) -> None:
         self.model, self.src, self.tgt = model, src, tgt
@@ -41,6 +39,7 @@ class TranslationMemory:
         self.generation = 0
         self._lock = threading.RLock()  # one lock for generation bumps and check-then-put
         self.closed = False
+        self.emit: Callable[[str, dict], None] = lambda kind, data: None
 
     def _key(self, text: str, kind: str, scope: str) -> Key:
         return Key(self.src, self.tgt, normalize(text), kind, scope, self.policy, self.model)
@@ -58,6 +57,11 @@ class TranslationMemory:
         """
         if self.closed or not normalize(text):
             return None
+        hit = self._lookup(text, context, kinds, chain)
+        self.emit("memory_lookup", {"tier": hit.tier if hit else None})
+        return hit
+
+    def _lookup(self, text: str, context: str, kinds: tuple[str, ...], chain: bool | None) -> Hit | None:
         exact = self._exact(text, context, kinds)
         if exact is not None and RANK[exact.level] >= RANK[GUARD_CHECKED]:
             return exact
@@ -79,6 +83,11 @@ class TranslationMemory:
         return best
 
     def commit(self, text: str, vi: str, context: str, kind: str, gen: int) -> str:
+        result = self._commit(text, vi, context, kind, gen)
+        self.emit("memory_commit", {"stored": result == "stored"})
+        return result
+
+    def _commit(self, text: str, vi: str, context: str, kind: str, gen: int) -> str:
         """Store a finished model translation. Returns "stored" or the reason it was refused."""
         if self.closed or gen != self.generation:
             return "stale generation"
@@ -88,7 +97,7 @@ class TranslationMemory:
         scope = scope_for(normalize(text), context)
         if scope is None:
             return "ambiguous without context"
-        entry = Entry(self._key(text, kind, scope), normalize(vi), MODEL_GENERATED)
+        entry = Entry(self._key(text, kind, scope), normalize(vi), MODEL_GENERATED, self.model)
         with self._lock:
             if self.closed or gen != self.generation:
                 return "stale generation"
@@ -117,19 +126,18 @@ class TranslationMemory:
                 self.persistent.put(entry, self.persistent.generation)
         return True
 
-    def store_imported(self, entries: list[Entry], gen: int, persistent_gen: int) -> int:
+    def store_imported(self, entries: list[Entry], gen: int, persistent_gen: int, *, persist: bool = True) -> int:
         """Store validated import entries if no reset/clear/disable happened since gen. Returns stored count."""
-        with self._lock:
-            if self.closed or gen != self.generation:
-                return 0
-            count = 0
-            for entry in entries:
-                if check_quality(entry.key.text, entry.vi):
-                    continue  # same gate as commit()
+        checked = [entry for entry in entries if not check_quality(entry.key.text, entry.vi)]
+        count = 0
+        for entry in checked:
+            with self._lock:
+                if self.closed or gen != self.generation:
+                    break
                 count += int(self.session.put(entry))
-                if self.persistent is not None and entry.key.kind == "full":
+                if persist and self.persistent is not None and entry.key.kind == "full":
                     self.persistent.put(entry, persistent_gen)
-            return count
+        return count
 
     def verify(self, text: str, vi: str, context: str = "", curated: bool = False) -> bool:
         """Explicit user action: store a user_verified full pair (never done automatically)."""
@@ -163,16 +171,15 @@ class TranslationMemory:
             if self.persistent is not None:
                 self.persistent.disable()
 
-    def close(self) -> None:
+    def close(self, timeout: float | None = 3.0) -> None:
         with self._lock:
             self.closed = True
             self.generation += 1
         if self.persistent is not None:
-            self.persistent.stop()
+            self.persistent.stop(timeout)
 
 
 def build_memory(cfg: object, emit: Callable[[str, dict], None]) -> TranslationMemory | None:
-    """Memory for one session, or None for the LLM-only baseline. Persistent store only when opted in."""
     if not getattr(cfg, "memory_enabled", False):
         return None
     # Opt-in rule: Config must say memory_persistent=True. The env var can only supply a PATH then.
@@ -187,4 +194,6 @@ def build_memory(cfg: object, emit: Callable[[str, dict], None]) -> TranslationM
             getattr(cfg, "memory_index_cap", 10_000),
             allow_unverified=bool(getattr(cfg, "memory_persist_unverified", False)), policy=chain.policy,
         )
-    return TranslationMemory(model, getattr(cfg, "memory_session_cap", 2000), persistent, chain=chain)
+    memory = TranslationMemory(model, getattr(cfg, "memory_session_cap", 2000), persistent, chain=chain)
+    memory.emit = emit
+    return memory

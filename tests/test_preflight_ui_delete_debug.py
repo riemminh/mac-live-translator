@@ -100,3 +100,20 @@ def test_run_config_memory_persistent_only_when_ticked():
     assert off.memory_persistent is False and off.memory_db_path == ""
     assert on.memory_persistent is True and on.memory_db_path.endswith("memory.db")
     assert mk(persistent_memory=True, mode="llm_only").memory_persistent is False
+
+
+def test_memory_dialog_loads_preloaded_and_closes_after_async_result(qapp, tmp_path):
+    from mac_live_translator.gui.memory_view import MemoryView
+    from tests.test_phase03_window_support import pump
+
+    win, _ = make_window(tmp_path)
+    win.settings_page.memory_btn.click()
+    view = win.findChild(MemoryView)
+    pump(win, lambda: view.future is None)
+    assert view.future is None
+    view.tabs.setCurrentIndex(2)
+    pump(win, lambda: view.future is None)
+    assert view.rows and view.future is None
+    view.close()
+    assert not view.isVisible()
+    win.close()

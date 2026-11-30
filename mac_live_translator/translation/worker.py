@@ -12,6 +12,7 @@ from mac_live_translator.events import EVENT_ERROR
 from mac_live_translator.pipeline.metrics import trace_id
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.speculative_worker import execute_speculative_job
+from mac_live_translator.translation.envit5 import inference_observer
 from mac_live_translator.translation.failure import FatalTranslationError
 from mac_live_translator.translation.reconcile_job import execute_reconcile_job
 from mac_live_translator.translation.worker_jobs import execute_fragment_job
@@ -39,6 +40,10 @@ def run_translation_worker(
         if job is None:
             break
         kind, payload = job
+        def observe(event: str, data: dict) -> None:
+            emit(event, {**data, "job": kind})
+
+        context = inference_observer.set(observe)
         try:
             if kind == "fragment":
                 seg, frag = payload
@@ -59,3 +64,5 @@ def run_translation_worker(
         except Exception as exc:  # one bad job must not kill the session silently
             dropped["translation"] += 1
             emit(EVENT_ERROR, {"text": f"translation job failed: {exc}", "fatal": False})
+        finally:
+            inference_observer.reset(context)

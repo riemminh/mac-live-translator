@@ -48,7 +48,18 @@ def run_delete(parent: QWidget, path: Path, clear_fn: ClearFn, confirm: ConfirmF
     """Confirm, then clear. Returns the message to show. Cancel deletes nothing."""
     if not confirm(parent, confirm_text(path)):
         return "Đã hủy, không xóa gì."
-    result = clear_fn(str(path))
+    return delete_message(clear_fn(str(path)))
+
+
+def delete_async(workspace, path: Path, clear_fn: ClearFn):
+    def delete() -> str:
+        workspace.release()
+        return delete_message(clear_fn(str(path)))
+
+    return workspace.tasks.submit(delete)
+
+
+def delete_message(result: object) -> str:
     if getattr(result, "ok", False):
         return f"Đã xóa: {getattr(result, 'rows_deleted', 0)} mục, {getattr(result, 'files_removed', 0)} file."
     return f"Xóa thất bại: {getattr(result, 'error', 'lỗi không rõ')}"

@@ -5,15 +5,23 @@ from __future__ import annotations
 import re
 import threading
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Callable, Protocol
 
 from mac_live_translator.config import ENGINE_ID, MODEL_DIR
-from mac_live_translator.translation.model_files import check_model_dir
+from mac_live_translator.translation.model_files import verify_model_dir as check_model_dir
 
 MAX_DECODING_LENGTH = 256  # a hypothesis this long never reached EOS
 BEAM_SIZE = 1  # greedy: P50 125 ms vs 176 ms at beam 4 (F_benchmark.md)
 SPECIAL = {"</s>", "<pad>", "<unk>"}
+inference_observer: ContextVar[Callable[[str, dict], None] | None] = ContextVar("inference_observer", default=None)
+
+
+def _observe(event: str, data: dict) -> None:
+    observer = inference_observer.get()
+    if observer is not None:
+        observer(event, data)
 
 
 class CancelToken(Protocol):
@@ -71,22 +79,30 @@ class Envit5Engine:
             import ctranslate2  # local imports: nothing heavy or network-capable at import time
             import sentencepiece
 
-            self._sp = sentencepiece.SentencePieceProcessor(model_file=str(path / "spiece.model"))
-            self._translator = ctranslate2.Translator(
+            sp = sentencepiece.SentencePieceProcessor(model_file=str(path / "spiece.model"))
+            translator = ctranslate2.Translator(
                 str(path), device="cpu", compute_type="int8", intra_threads=2, inter_threads=1
             )
+            self._decode("Hello, thank you.", sp, translator, warmup=True)
+            self._sp, self._translator = sp, translator
             self.loads += 1
-        self.translate("Hello, thank you.")  # warm-up; cost is paid at session start
 
     def translate(self, text: str) -> tuple[str, int, int]:
         """Return (vietnamese, output_tokens, input_tokens). Validation is the caller's job."""
         self.load()
-        sp, tr = self._sp, self._translator
+        return self._decode(text, self._sp, self._translator)
+
+    def _decode(self, text: str, sp: object, tr: object, warmup: bool = False) -> tuple[str, int, int]:
         pieces = sp.encode("en: " + text.strip(), out_type=str) + ["</s>"]  # type: ignore[attr-defined]
         with self._run_lock:
-            hyp = tr.translate_batch(  # type: ignore[attr-defined]
-                [pieces], beam_size=BEAM_SIZE, max_decoding_length=MAX_DECODING_LENGTH
-            )[0].hypotheses[0]
+            started = time.monotonic()
+            try:
+                hyp = tr.translate_batch(  # type: ignore[attr-defined]
+                    [pieces], beam_size=BEAM_SIZE, max_decoding_length=MAX_DECODING_LENGTH
+                )[0].hypotheses[0]
+            finally:
+                if not warmup:
+                    _observe("engine_inference", {"seconds": time.monotonic() - started})
         out = [p for p in hyp if p not in SPECIAL]
         return clean(sp.decode(out)), len(hyp), len(pieces)  # type: ignore[attr-defined]
 
@@ -128,6 +144,7 @@ def translate_stream(
     Cancellation is checked before the call and after it returns; a stale result is discarded.
     """
     if stop.is_set():
+        _observe("engine_request_outcome", {"outcome": "cancelled"})
         raise TranslationCancelled("Request cancelled before start")
     en = text.strip()
     if not en:
@@ -137,6 +154,7 @@ def translate_stream(
     t0 = time.monotonic()
     vi, out, inp = get_engine().translate(en)
     if stop.is_set():
+        _observe("engine_request_outcome", {"outcome": "stale"})
         raise StaleResult("Request cancelled while translating; result discarded")
     vi = validate(en, vi, out, inp)
     if on_stats:

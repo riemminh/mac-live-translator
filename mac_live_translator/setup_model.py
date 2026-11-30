@@ -10,26 +10,17 @@ it is loaded only through torch with weights_only=True; if that protection is mi
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 import sys
 from pathlib import Path
 
 from mac_live_translator.config import ENGINE_ID, ENVIT5_REPO, ENVIT5_REVISION, MODEL_DIR
-from mac_live_translator.translation.model_files import MANIFEST, ModelNotSetUp, check_model_dir
+from mac_live_translator.translation.model_files import MANIFEST, ModelNotSetUp, check_model_dir, sha256_of, verify_model_dir
 
 # sha256 of the model.bin measured in Phase 05 (F_benchmark.md); a pre-converted dir must match it.
 KNOWN_MODEL_SHA256 = "aa117dc06b26f018f1ae8a89f99af4f369c0a26a6bac543f575bce0c62bd2f08"
 TOKENIZER_FILES = ("spiece.model", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json")
-
-
-def sha256_of(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def write_manifest(model_dir: Path) -> str:
@@ -72,8 +63,8 @@ def main() -> int:
     args = parser.parse_args()
     target: Path = args.model_dir
     try:
-        check_model_dir(target)
-        print(f"Already set up: {target} (sha256 {sha256_of(target / 'model.bin')})")
+        verify_model_dir(target)
+        print(f"Already set up: {target} (model.bin SHA-256 verified)")
         return 0
     except ModelNotSetUp:
         pass

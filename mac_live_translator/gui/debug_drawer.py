@@ -5,15 +5,15 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from mac_live_translator.gui.engine_status import engine_line
-from mac_live_translator.gui.state.metrics import TIERS, fmt_seconds
+from mac_live_translator.gui.state.metrics import fmt_seconds
 
 INTERVAL_MS = 250  # 4 Hz
 SCOPE = "Độ trễ đo đến lúc UI áp dụng nội dung (applied in UI), không phải lúc vẽ lên màn hình."
 SERIES_LABELS = (("first_vi_applied", "VI đầu tiên (applied in UI)"), ("final", "VI cuối (final)"),
-                 ("first_en", "EN đầu tiên"), ("first_vi_received", "VI đầu tiên nhận được"))
+                 ("first_vi_received", "VI đầu tiên nhận được"), ("translation", "Dịch CT2"))
 BUFFER_KEYS = ("dropped_drafts", "coalesced", "overflow_critical")
 
 
@@ -23,14 +23,26 @@ def format_metrics(m: dict[str, Any]) -> str:
     lines = [SCOPE, engine_line(), f"Hàng đợi: {na(m.get('backlog'))} · Số segment: {na(m.get('segments'))}"]
     for key, label in SERIES_LABELS:
         s = m.get(key) or {}
-        lines.append(f"{label}: P50 {fmt_seconds(s.get('p50'))} · P95 {fmt_seconds(s.get('p95'))} · n={s.get('n', 0)}")
-    counts = m.get("counts") or {}
-    lines.append("Tier/đếm: " + (", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "N/A"))
-    t = m.get("tiers") or {}
-    rate = t.get("hit_rate")
-    lines.append("Nguồn dịch: " + (" · ".join(f"{k}={t[k]}" for k in TIERS) if t.get("total") else "N/A")
-                 + f" · LLM calls={na(t.get('llm_calls') if t.get('total') else None)}"
-                 + f" · hit rate={'N/A' if rate is None else f'{rate:.0%}'}")
+        lines.append(f"{label}: P50 {fmt_seconds(s.get('p50'))} · P95 {fmt_seconds(s.get('p95'))} · n={s.get('n') or 'N/A'}")
+    source = m.get("source")
+    lines.append(f"Nguồn dịch: {'EnViT5' if source == 'llm' else na(source or None)}")
+    tiers = [f"{k}={v}" for k, v in sorted((m.get("counts") or {}).items()) if k.startswith("tier:")]
+    lines.append("Tier/đếm: " + (", ".join(tiers) or "N/A"))
+    stats = m.get("runtime") or {}
+    asr, rss = m.get("asr_ms"), m.get("peak_rss_mib")
+    lines.append(f"Whisper: {f'{asr:.1f} ms' if asr is not None else 'N/A'}"
+                 f" · RSS đỉnh tiến trình: {f'{rss:.1f} MiB' if rss is not None else 'N/A'}")
+    calls = stats.get("inference")
+    breakdown = " · ".join(f"{k}={stats.get('inference:' + k, 0)}" for k in ("fragment", "speculative", "reconcile"))
+    lines.append(f"Lần gọi EnViT5: {na(calls)}" + (f" ({breakdown})" if calls else ""))
+    lines.append(f"Yêu cầu hủy: {na(stats.get('request:cancelled', 0) if calls else stats.get('request:cancelled'))}"
+                 f" · Kết quả stale: {na(stats.get('request:stale', 0) if calls else stats.get('request:stale'))}")
+    lookups = stats.get("lookups")
+    def rate(*tiers: str) -> str:
+        return f"{sum(stats.get('lookup:' + t, 0) for t in tiers) / lookups:.1%}" if lookups else "N/A"
+    lines.append(f"Hit theo {na(lookups)} lượt tra · Exact {rate('session_exact', 'persistent_exact')}"
+                 f" · Preloaded {rate('preloaded_exact')} · Template {rate('template')}")
+    lines.append(f"Cache từ chối: {na(stats.get('rejected'))} / {na(stats.get('commits'))}")
     buf = {**m, **(m.get("buffer") or {})}  # EventBuffer counters may sit at top level or under "buffer"
     lines.append("Buffer: " + " · ".join(f"{k}={na(buf.get(k))}" for k in BUFFER_KEYS))
     return "\n".join(lines)
@@ -43,10 +55,15 @@ class DebugDrawer(QWidget):
         self.toggle.setCheckable(True)
         self.body = QLabel("N/A")
         self.body.setWordWrap(True)
-        self.body.setVisible(False)  # collapsed by default
+        self.scroll = QScrollArea()
+        self.scroll.setWidget(self.body)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setMaximumHeight(170)
+        self.scroll.hide()
+        self.body.hide()
         lay = QVBoxLayout(self)
         lay.addWidget(self.toggle)
-        lay.addWidget(self.body)
+        lay.addWidget(self.scroll)
         self.toggle.toggled.connect(self._toggled)
         self._latest: dict[str, Any] | None = None
         self._dirty = False
@@ -66,4 +83,5 @@ class DebugDrawer(QWidget):
 
     def _toggled(self, on: bool) -> None:
         self.toggle.setText("Debug ▾" if on else "Debug ▸")
+        self.scroll.setVisible(on)
         self.body.setVisible(on)

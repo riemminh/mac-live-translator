@@ -108,3 +108,25 @@ def test_approve_never_overwrites_user_verified_and_ambiguous_needs_context(tmp_
     assert not m.approve("Yes.")  # different (empty) context: nothing cached there
     assert m.approve("Yes.", "Do you agree?")
     m.close()
+
+
+def test_sqlite_write_lock_does_not_block_lookup_or_publish_uncommitted_edit(tmp_path):
+    from dataclasses import replace
+
+    path = tmp_path / "memory.db"
+    memory = open_mem(path)
+    memory.verify(EN, VI)
+    old, = memory.persistent.entries().result(timeout=2)
+    memory.reset_session()
+    lock = sqlite3.connect(path)
+    lock.execute("BEGIN IMMEDIATE")
+    try:
+        change = memory.persistent.change(old.key, replace(old, vi="Bản mới."))
+        assert not change.done()
+        assert memory.lookup(EN).vi == VI
+    finally:
+        lock.rollback()
+        lock.close()
+    change.result(timeout=2)
+    assert memory.lookup(EN).vi == "Bản mới."
+    memory.close()

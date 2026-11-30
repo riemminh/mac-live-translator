@@ -77,7 +77,6 @@ def system_snapshot() -> dict[str, object]:
         "power": sh("pmset", "-g", "batt").splitlines()[0:1],
         "memory_free_pct": sh("memory_pressure").splitlines()[-1:],
         "git_head": sh("git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"),
-        "ollama_version": sh("ollama", "--version").splitlines()[-1:],
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
     }
 

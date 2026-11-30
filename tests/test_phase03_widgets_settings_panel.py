@@ -110,12 +110,12 @@ def test_debug_collapsed_and_coalesced(app):
     """Proves: collapsed by default; many updates render once per flush, only when expanded."""
     d = DebugDrawer()
     assert d.body.isHidden()
-    snap = {"backlog": 3, "counts": {"tier:llm": 2}, "final": {"n": 5, "p50": 1.5, "p95": 2.0}}
+    snap = {"backlog": 3, "counts": {"tier:engine": 2}, "final": {"n": 5, "p50": 1.5, "p95": 2.0}}
     for _ in range(100):
         d.update_from(snap)
     d._flush()
     assert d.body.text() == "N/A"  # collapsed: not rendered
     d.toggle.setChecked(True)
     d._flush()
-    assert "P50 1.50s" in d.body.text() and "tier:llm=2" in d.body.text() and "Hàng đợi: 3" in d.body.text()
+    assert "P50 1.50s" in d.body.text() and "tier:engine=2" in d.body.text() and "Hàng đợi: 3" in d.body.text()
     assert d._timer.interval() >= 250

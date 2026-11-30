@@ -17,7 +17,7 @@ from typing import Any
 # kind -> key fields. Events of the same kind, session and key keep only the newest one.
 COALESCE: dict[str, tuple[str, ...]] = {
     "english_partial": ("id",), "vietnamese_partial": ("id",), "translation_revision": ("id",),
-    "trace": ("id",), "coverage": (), "health": (), "ollama_stats": (),
+    "trace": ("id",), "coverage": (), "health": (), "asr_latency": (),
 }
 KEEP = {"health", "translation_revision"}  # coalesced (latest wins) but never evicted: a lost revision leaves stale text
 MAX_DRAFTS = 256
