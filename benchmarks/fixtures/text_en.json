@@ -1,0 +1,24 @@
+{
+  "note": "Synthetic correctness/latency sentences (05_BENCHMARK.md minimum set). Not real meeting audio.",
+  "sentences": [
+    "I can do it.",
+    "I can't do it.",
+    "We need 15 days.",
+    "We need 50 days.",
+    "I will deploy it.",
+    "I deployed it.",
+    "John fixed the bug.",
+    "Peter fixed the bug.",
+    "You should approve it.",
+    "You must approve it.",
+    "Yes.",
+    "No.",
+    "Okay.",
+    "The meeting starts at 3 PM.",
+    "The meeting starts at 3 AM.",
+    "That's fine.",
+    "We can't deploy today.",
+    "Let's roll back the release and check the GitLab pipeline before the sync tomorrow morning.",
+    "So the campaign manager will share the GTM plan, and then we can decide whether to scale it up next quarter."
+  ]
+}
