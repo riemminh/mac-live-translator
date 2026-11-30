@@ -13,6 +13,7 @@ step re-runs the whole decoder prefix; fine for short sentences (<= ~40 tokens).
 """
 
 import json
+import os
 import resource
 import sys
 import time
@@ -21,6 +22,8 @@ from pathlib import Path
 import numpy as np
 
 PASSES = [(1, 1), (2, 1), (4, 1)]  # intra_threads, beam
+if os.environ.get('F_PASSES'):  # e.g. F_PASSES=2:4 -> only intra 2 beam 4
+    PASSES = [tuple(map(int, p.split(':'))) for p in os.environ['F_PASSES'].split(',')]
 PAD, BOS, EOS, MAX_IN, MAX_OUT = 0, 2, 3, 254, 256
 
 
