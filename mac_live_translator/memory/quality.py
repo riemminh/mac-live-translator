@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from mac_live_translator.memory.quality_artifact import check_artifacts
 from mac_live_translator.memory.quality_modal import check_modal
 from mac_live_translator.memory.quality_neg import check_negation
 from mac_live_translator.memory.quality_num import check_numbers
@@ -18,6 +19,8 @@ from mac_live_translator.memory.timeloc import MONTHS, WEEKDAYS
 
 _WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
 _MONTH_DAY = re.compile(r"\b([A-Z][a-z]+) \d{1,2}(?:st|nd|rd|th)?\b")
+_SENTENCE_START = re.compile(r"[.!?]\s+([A-Za-z][A-Za-z'-]*)")
+_COMMON_CAPS = {"English", "Vietnamese", "OK", "Okay", "Mr", "Mrs", "Ms", "Dr"}  # shortcut: tiny list, extend on evidence
 MAX_LEN = 1000
 MAX_RATIO, MIN_RATIO = 4.0, 0.25
 
@@ -35,12 +38,12 @@ def check_quality(en: str, vi: str) -> str | None:
         return "length ratio"
     if len(en.split()) >= 2 and low.strip(" .!?") == en.casefold().strip(" .!?"):
         return "untranslated copy"
-    for rule in (check_numbers, check_time_words, check_negation, check_person, check_modal):
+    for rule in (check_artifacts, check_numbers, check_time_words, check_negation, check_person, check_modal):
         reason = rule(en, vi)
         if reason:
             return reason
     for name in _names(en):
-        if name.casefold() not in low:
+        if not re.search(rf"(?<!\w){re.escape(name.casefold())}(?!\w)", low):
             return "proper name missing"
     return None
 
@@ -50,8 +53,9 @@ def _names(en: str) -> list[str]:
 
     Weekdays and months before a day number are checked by quality_time / quality_num (they may be localized).
     """
+    starts = {m for m in _SENTENCE_START.findall(en)}
     words = _WORD.findall(en)
     dated = {m for m in _MONTH_DAY.findall(en) if m in MONTHS}
     skip = dated | set(WEEKDAYS)
     return [w for w in words[1:]
-            if w not in skip and w[0].isupper() and any(c.islower() for c in w) and w != "I" and not w.startswith("I'")]
+            if w not in skip and w not in starts and w not in _COMMON_CAPS and w[0].isupper() and any(c.islower() for c in w) and w != "I" and not w.startswith("I'")]

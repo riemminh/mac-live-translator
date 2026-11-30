@@ -10,9 +10,11 @@ from typing import TYPE_CHECKING, Callable
 from mac_live_translator.asr.stability import key
 from mac_live_translator.memory.chain import combine_tiers
 from mac_live_translator.memory.engine import TranslationMemory
+from mac_live_translator.memory.quality import check_quality
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Segment
 from mac_live_translator.translation.policy import is_risky_boundary
+from mac_live_translator.translation.reconcile_stitch import stitch
 
 if TYPE_CHECKING:
     from mac_live_translator.translation.scheduler import TranslationScheduler
@@ -63,9 +65,7 @@ def maybe_finalize(
         ):
             return
         seg.finished = True
-        result = reconciled_text if reconciled_text is not None else " ".join(
-            frag.vietnamese for frag in seg.fragments
-        ).strip()
+        result = reconciled_text if reconciled_text is not None else stitch([f.vietnamese for f in seg.fragments])
         revision = seg.revision
         first_received = seg.first_vi_token_received_at
         covered = len(scheduler.committed_words(seg))
@@ -84,18 +84,20 @@ def maybe_finalize(
         if reconciled_text is None and hit is None:
             tier = combine_tiers({f.tier for f in seg.fragments})
             meta = next((f.tier_meta for f in seg.fragments if f.tier == tier and f.tier_meta), {})
+        # Model output is judged here; cache/template tiers were already judged when they were stored.
+        invalid = check_quality(seg.final_english, result) if result and tier == "llm" and not is_fill else None
         gens = {f.mem_gen for f in seg.fragments}
         # Full cache only for ONE whole-sentence LLM translation (reconcile pass or single fragment):
         # 2+ stitched fragment translations are never committed as "full" (stitching can repeat/lose words).
         whole = reconciled_text is not None or fragments_count == 1
-        commit = memory is not None and tier == "llm" and not is_fill and complete and len(gens) == 1 and whole
+        commit = memory is not None and tier == "llm" and not is_fill and complete and not invalid and len(gens) == 1 and whole
         context = seg.fragments[0].context
         english = seg.final_english
 
-    if result and not complete:  # explicit event first; the final below is flagged so no UI shows it as success
+    if result and (not complete or invalid):  # explicit event first; the flagged final is never shown as success
         emit("translation_incomplete", {
             "id": seg.id, "revision": revision, "covered": covered, "total": total,
-            "text": result, "is_filler": is_fill,
+            "text": result, "is_filler": is_fill, "reason": invalid or "source not covered",
         })
     if result:
         trace(emit, seg, "final_vi")
@@ -116,7 +118,7 @@ def maybe_finalize(
             "is_filler": is_fill,
             "tier": tier,
             **meta,
-            "incomplete": not complete,
+            "incomplete": not complete or bool(invalid),
         })
         if commit:  # re-check under the lock stop/invalidate hold, then commit: no gap in between
             with scheduler.cv:
