@@ -3,28 +3,17 @@
 Number rules (English source text only):
 - Digits "0", "12", "3.5". A dot decimal has 1 or 2 fractional digits. Leading zeros are rejected.
 - Rejected as ambiguous: any comma ("1,000", "3,5"), and a dot with exactly 3+ fractional digits ("1.000").
-- Words zero..twenty, thirty..ninety and "twenty-five" style compounds. Vietnamese output is always digits;
+- Lowercase words two..twenty, thirty..ninety and "twenty-five" style compounds ("zero"/"one" are not number words,
+  see memory.numtokens, the single number-token definition shared with the quality guard). Vietnamese output is digits;
   decimals keep the source "." verbatim (a "," would be read as a thousands separator by some readers).
 """
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 
+from mac_live_translator.memory.numtokens import DEC, INT, WORD_VALUES
 from mac_live_translator.templates.model import Slot
-
-MAX_DIGITS = 9
-_INT = re.compile(rf"(?:0|[1-9]\d{{0,{MAX_DIGITS - 1}}})")
-_DEC = re.compile(rf"(?:0|[1-9]\d{{0,{MAX_DIGITS - 1}}})\.\d{{1,2}}")
-_ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
-         "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
-_WORDS = {w: i for i, w in enumerate(_ONES)}
-_TENS = {"thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
-_WORDS.update(_TENS)
-for _t, _v in [("twenty", 20), *_TENS.items()]:
-    for _o in range(1, 10):
-        _WORDS[f"{_t}-{_ONES[_o]}"] = _v + _o
 
 DURATION = {"second": "giây", "minute": "phút", "hour": "giờ", "day": "ngày", "week": "tuần", "month": "tháng",
             "year": "năm"}
@@ -33,17 +22,17 @@ METRIC = frozenset({"kg", "km", "ms"})
 
 
 def parse_number(text: str) -> Slot | None:
-    if _INT.fullmatch(text):
+    if INT.fullmatch(text):
         return Slot("number", text, int(text), text)
-    if _DEC.fullmatch(text):
+    if DEC.fullmatch(text):
         return Slot("number", text, Decimal(text), text)
-    if text in _WORDS:
-        return Slot("number", text, _WORDS[text], str(_WORDS[text]))
+    if text in WORD_VALUES:
+        return Slot("number", text, WORD_VALUES[text], str(WORD_VALUES[text]))
     return None
 
 
 def is_one(slot: Slot) -> bool:
-    return slot.text in ("1", "one")
+    return slot.text == "1"
 
 
 def parse_duration_unit(text: str) -> Slot | None:

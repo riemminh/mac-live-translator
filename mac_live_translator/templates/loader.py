@@ -15,7 +15,7 @@ SCHEMA_VERSION = 1
 DOMAINS = frozenset({"daily", "interview", "workplace", "software"})
 POLARITIES = frozenset({"affirmative", "negative", "question"})
 # Loose capture per slot type; the strict parser decides afterwards.
-SLOT_RE = {"number": r"[A-Za-z0-9.,-]+", "time": r"[A-Za-z0-9: +-]+?", "date": r"[A-Za-z0-9 ]+?",
+SLOT_RE = {"number": r"[A-Za-z0-9.,-]+", "time": r"[A-Za-z0-9: +-]+?", "date": r"[A-Za-z0-9 ,]+?",
            "duration_unit": r"[A-Za-z]+", "data_unit": r"[A-Za-z]+", "unit": r"[A-Za-z]+"}
 DEFAULT_RANGE = (0, 100000)
 _SLOT = re.compile(r"\{(\w+)\}")

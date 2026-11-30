@@ -13,8 +13,11 @@ from mac_live_translator.memory.quality_modal import check_modal
 from mac_live_translator.memory.quality_neg import check_negation
 from mac_live_translator.memory.quality_num import check_numbers
 from mac_live_translator.memory.quality_person import check_person
+from mac_live_translator.memory.quality_time import check_time_words
+from mac_live_translator.memory.timeloc import MONTHS, WEEKDAYS
 
 _WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
+_MONTH_DAY = re.compile(r"\b([A-Z][a-z]+) \d{1,2}(?:st|nd|rd|th)?\b")
 MAX_LEN = 1000
 MAX_RATIO, MIN_RATIO = 4.0, 0.25
 
@@ -32,7 +35,7 @@ def check_quality(en: str, vi: str) -> str | None:
         return "length ratio"
     if len(en.split()) >= 2 and low.strip(" .!?") == en.casefold().strip(" .!?"):
         return "untranslated copy"
-    for rule in (check_numbers, check_negation, check_person, check_modal):
+    for rule in (check_numbers, check_time_words, check_negation, check_person, check_modal):
         reason = rule(en, vi)
         if reason:
             return reason
@@ -43,6 +46,12 @@ def check_quality(en: str, vi: str) -> str | None:
 
 
 def _names(en: str) -> list[str]:
-    """Capitalized words that are not the first word and not "I" (likely proper names)."""
+    """Capitalized words that are not the first word and not "I" (likely proper names).
+
+    Weekdays and months before a day number are checked by quality_time / quality_num (they may be localized).
+    """
     words = _WORD.findall(en)
-    return [w for w in words[1:] if w[0].isupper() and any(c.islower() for c in w) and w != "I" and not w.startswith("I'")]
+    dated = {m for m in _MONTH_DAY.findall(en) if m in MONTHS}
+    skip = dated | set(WEEKDAYS)
+    return [w for w in words[1:]
+            if w not in skip and w[0].isupper() and any(c.islower() for c in w) and w != "I" and not w.startswith("I'")]

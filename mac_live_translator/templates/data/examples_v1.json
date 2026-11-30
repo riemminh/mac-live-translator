@@ -1,12 +1,12 @@
 {
  "schema_version": 1,
- "template_set_version": "1.0.0",
+ "template_set_version": "1.1.0",
  "templates": {
   "meeting_start": {
    "examples": [
     {
      "en": "The meeting starts at 3 PM.",
-     "vi": "Cuộc họp bắt đầu lúc 3 PM."
+     "vi": "Cuộc họp bắt đầu lúc 3 giờ chiều."
     },
     {
      "en": "The meeting starts at 15:00 UTC.",
@@ -28,7 +28,7 @@
    "examples": [
     {
      "en": "The meeting doesn't start at 3 PM.",
-     "vi": "Cuộc họp không bắt đầu lúc 3 PM."
+     "vi": "Cuộc họp không bắt đầu lúc 3 giờ chiều."
     },
     {
      "en": "The meeting doesn't start at 15:00 UTC.",
@@ -46,7 +46,7 @@
    "examples": [
     {
      "en": "Does the meeting start at 3 PM?",
-     "vi": "Cuộc họp có bắt đầu lúc 3 PM không?"
+     "vi": "Cuộc họp có bắt đầu lúc 3 giờ chiều không?"
     },
     {
      "en": "Does the meeting start at 15:00 UTC?",
@@ -64,7 +64,7 @@
    "examples": [
     {
      "en": "The meeting ends at 3 PM.",
-     "vi": "Cuộc họp kết thúc lúc 3 PM."
+     "vi": "Cuộc họp kết thúc lúc 3 giờ chiều."
     },
     {
      "en": "The meeting ends at 15:00 UTC.",
@@ -82,11 +82,11 @@
    "examples": [
     {
      "en": "The deadline is March 5th.",
-     "vi": "Hạn chót là March 5th."
+     "vi": "Hạn chót là ngày 5 tháng 3."
     },
     {
      "en": "The deadline is Sunday.",
-     "vi": "Hạn chót là Sunday."
+     "vi": "Hạn chót là Chủ nhật."
     }
    ],
    "counter_examples": [
@@ -102,11 +102,11 @@
    "examples": [
     {
      "en": "The deadline is not March 5th.",
-     "vi": "Hạn chót không phải là March 5th."
+     "vi": "Hạn chót không phải là ngày 5 tháng 3."
     },
     {
      "en": "The deadline is not Sunday.",
-     "vi": "Hạn chót không phải là Sunday."
+     "vi": "Hạn chót không phải là Chủ nhật."
     }
    ],
    "counter_examples": [
@@ -120,11 +120,11 @@
    "examples": [
     {
      "en": "Is the deadline March 5th?",
-     "vi": "Hạn chót là March 5th phải không?"
+     "vi": "Hạn chót là ngày 5 tháng 3 phải không?"
     },
     {
      "en": "Is the deadline Sunday?",
-     "vi": "Hạn chót là Sunday phải không?"
+     "vi": "Hạn chót là Chủ nhật phải không?"
     }
    ],
    "counter_examples": [
@@ -292,11 +292,11 @@
    "examples": [
     {
      "en": "The release date is March 5th.",
-     "vi": "Ngày phát hành là March 5th."
+     "vi": "Ngày phát hành là ngày 5 tháng 3."
     },
     {
      "en": "The release date is Sunday.",
-     "vi": "Ngày phát hành là Sunday."
+     "vi": "Ngày phát hành là Chủ nhật."
     }
    ],
    "counter_examples": [
@@ -346,11 +346,11 @@
    "examples": [
     {
      "en": "I am available on March 5th.",
-     "vi": "Tôi rảnh vào March 5th."
+     "vi": "Tôi rảnh vào ngày 5 tháng 3."
     },
     {
      "en": "I am available on Sunday.",
-     "vi": "Tôi rảnh vào Sunday."
+     "vi": "Tôi rảnh vào Chủ nhật."
     }
    ],
    "counter_examples": [
@@ -366,11 +366,11 @@
    "examples": [
     {
      "en": "I am not available on March 5th.",
-     "vi": "Tôi không rảnh vào March 5th."
+     "vi": "Tôi không rảnh vào ngày 5 tháng 3."
     },
     {
      "en": "I am not available on Sunday.",
-     "vi": "Tôi không rảnh vào Sunday."
+     "vi": "Tôi không rảnh vào Chủ nhật."
     }
    ],
    "counter_examples": [
@@ -384,7 +384,7 @@
    "examples": [
     {
      "en": "The store opens at 3 PM.",
-     "vi": "Cửa hàng mở cửa lúc 3 PM."
+     "vi": "Cửa hàng mở cửa lúc 3 giờ chiều."
     },
     {
      "en": "The store opens at 15:00 UTC.",
@@ -402,7 +402,7 @@
    "examples": [
     {
      "en": "The store closes at 3 PM.",
-     "vi": "Cửa hàng đóng cửa lúc 3 PM."
+     "vi": "Cửa hàng đóng cửa lúc 3 giờ chiều."
     },
     {
      "en": "The store closes at 15:00 UTC.",
@@ -420,7 +420,7 @@
    "examples": [
     {
      "en": "It is 3 PM.",
-     "vi": "Bây giờ là 3 PM."
+     "vi": "Bây giờ là 3 giờ chiều."
     },
     {
      "en": "It is 15:00 UTC.",

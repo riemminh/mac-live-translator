@@ -42,7 +42,7 @@ def test_template_hit_slots_and_not_cached():
     pm, am = m.lookup(TPL), m.lookup("The meeting starts at 3 AM.", kinds=("full",))
     assert m.lookup(TPL, kinds=("full",)).tier == "template" and m.lookup(TPL, kinds=("full",)).meta["template_id"]
     assert pm is None  # default kinds = fragment+full: never the full-text tiers
-    assert "3 AM" in am.vi and "3 PM" not in am.vi
+    assert "3 giờ sáng" in am.vi and "chiều" not in am.vi  # phase05: localized AM/PM
     assert len(m.session) == 0  # template results are not stored anywhere
 
 
