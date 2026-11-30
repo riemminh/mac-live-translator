@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from typing import Callable
 
 from mac_live_translator.config import Config
 from mac_live_translator.gui.event_drain import EventBuffer
 from mac_live_translator.gui.memory_workspace import MemoryWorkspace
+from mac_live_translator.pipeline.session_logger import DEFAULT_LOG_DIR, SessionLogger
 
 RunFn = Callable[[Config, Callable[[str, dict], None], threading.Event, int], None]
 
@@ -21,12 +23,14 @@ def default_run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.
 class SessionRunner:
     """Runs one pipeline at a time. `start` returns the new session id, or None while a run is alive."""
 
-    def __init__(self, run_fn: RunFn = default_run) -> None:
+    def __init__(self, run_fn: RunFn = default_run, log_dir: Path = DEFAULT_LOG_DIR) -> None:
         self.buffer = EventBuffer()
         self.memory = MemoryWorkspace()
         self.session_id = 0
         self.starts = 0  # number of pipeline threads ever started (tests assert it stays 1 across view switches)
         self._run_fn = run_fn
+        self._log_dir = Path(log_dir)
+        self.logger: SessionLogger | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -34,17 +38,23 @@ class SessionRunner:
     def alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
-    def start(self, make_config: Callable[[], Config]) -> int | None:
+    def start(self, make_config: Callable[[], Config], session_logging: bool = False,
+              include_transcripts: bool = False) -> int | None:
         if self.alive:
             self.join(0.2)  # 'stopped' is posted just before the thread exits
         if self.alive:
             return None
+        self.close_logger()
         self.session_id += 1
         self.starts += 1
         sid, stop = self.session_id, threading.Event()  # captured: a later start must not change them
         self._stop = stop
+        logger = SessionLogger(sid, self._log_dir, include_transcripts) if session_logging else None
+        self.logger = logger
 
         def post(kind: str, data: dict) -> None:
+            if logger is not None:
+                logger.log_event(kind, data)
             self.buffer.put(kind, data)
 
         def work() -> None:
@@ -58,10 +68,21 @@ class SessionRunner:
                 post("error", {"text": str(exc), "fatal": True, "session": sid})
             finally:
                 post("stopped", {"session": sid})
+                if logger is not None:
+                    logger.close()
 
         self._thread = threading.Thread(target=work, daemon=True, name=f"pipeline-{sid}")
         self._thread.start()
         return sid
+
+    def log_ui_applied(self, kind: str, data: dict) -> None:
+        logger = self.logger
+        if logger is not None and data.get("session", logger.session_id) == logger.session_id:
+            logger.log_ui_applied(kind, data)
+
+    def close_logger(self) -> None:
+        if self.logger is not None:
+            self.logger.close()
 
     def stop(self) -> None:
         self._stop.set()

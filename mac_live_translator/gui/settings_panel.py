@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from mac_live_translator.audio.diagnose import diagnose_routing
 from mac_live_translator.gui import engine_status, memory_delete as md
 from mac_live_translator.gui.domain_prefs import DomainPrefs
+from mac_live_translator.gui.logging_prefs import LoggingPrefs
 from mac_live_translator.gui.run_config import PERSISTENT_DB
 
 MIN_OPACITY = 0.35  # below this a Mini window is unreadable
@@ -57,11 +58,9 @@ class SettingsPanel(QWidget):
         self.prefs = DomainPrefs()
         self.persistent = QCheckBox("Lưu bộ nhớ lâu dài trên máy (tùy chọn, mặc định tắt)")
         self.persistent.setChecked(False)
-        self.persist_note = QLabel(PERSIST_TEXT)
-        self.persist_note.setWordWrap(True)
+        self.persist_note, self.delete_note = QLabel(PERSIST_TEXT), QLabel()
+        self.persist_note.setWordWrap(True); self.delete_note.setWordWrap(True)
         self.delete_btn = QPushButton("Xóa dữ liệu đã lưu")
-        self.delete_note = QLabel()
-        self.delete_note.setWordWrap(True)
         self.font = QSpinBox()
         self.font.setRange(12, 72)
         self.font.setValue(28)
@@ -72,18 +71,17 @@ class SettingsPanel(QWidget):
         self.opacity.setRange(int(MIN_OPACITY * 100), 100)
         self.opacity.setValue(100)
         self.debug = QCheckBox("Bảng debug")
-        self.diag = QLabel()
-        self.diag.setWordWrap(True)
-        self.engine_label = QLabel(engine_status.engine_line())  # read-only: there is no model choice
-        self.help = QLabel(ROUTING_HELP)
-        self.help.setWordWrap(True)
-        self.locked_note = QLabel("Đang chạy: thay đổi thiết bị/engine/bộ nhớ áp dụng từ lần Start sau.")
+        self.logging_prefs = LoggingPrefs()
+        self.diag, self.engine_label = QLabel(), QLabel(engine_status.engine_line())
+        self.help, self.locked_note = QLabel(ROUTING_HELP), QLabel("Đang chạy: thay đổi thiết bị/engine/bộ nhớ áp dụng từ lần Start sau.")
+        for lbl in (self.diag, self.help):
+            lbl.setWordWrap(True)
         self.locked_note.setVisible(False)
         form = QFormLayout()
         for label, w in (("Đầu vào", self.input_box), ("Đầu ra", self.output_box), ("Chế độ dịch", self.mode_box),
                          ("", self.session_memory), ("Miền / tầng", self.prefs), ("", self.persistent), ("", self.persist_note),
                          ("", self.delete_btn), ("", self.delete_note), ("Cỡ chữ", self.font), ("", self.show_en), ("", self.on_top),
-                         ("Độ mờ Mini", self.opacity), ("", self.debug)):
+                         ("Độ mờ Mini", self.opacity), ("", self.debug), ("Session logging", self.logging_prefs)):
             form.addRow(label, w)
         lay = QVBoxLayout(self)
         for w in (self.help, self.engine_label, self.diag, self.locked_note):
@@ -95,7 +93,7 @@ class SettingsPanel(QWidget):
         for sig in (self.input_box.currentIndexChanged, self.output_box.currentIndexChanged,
                     self.mode_box.currentIndexChanged, self.session_memory.toggled, self.persistent.toggled, *self.prefs.signals(),
                     self.font.valueChanged, self.show_en.toggled, self.on_top.toggled, self.opacity.valueChanged,
-                    self.debug.toggled):
+                    self.debug.toggled, *self.logging_prefs.signals()):
             sig.connect(self._changed)
         self.delete_btn.clicked.connect(self._delete)
     def refresh_devices(self) -> None:
@@ -116,8 +114,8 @@ class SettingsPanel(QWidget):
         return {
             "input": self.input_box.currentText(), "output": self.output_box.currentText(),
             "mode": self.mode_box.currentData(), "session_memory": self.session_memory.isChecked(),
-            "persistent_memory": self.persistent.isChecked(), **self.prefs.values(), "font_size": self.font.value(),
-            "show_en": self.show_en.isChecked(), "always_on_top": self.on_top.isChecked(),
+            "persistent_memory": self.persistent.isChecked(), **self.prefs.values(), **self.logging_prefs.values(),
+            "font_size": self.font.value(), "show_en": self.show_en.isChecked(), "always_on_top": self.on_top.isChecked(),
             "mini_opacity": max(MIN_OPACITY, self.opacity.value() / 100), "debug": self.debug.isChecked(),
         }
     def report(self):
@@ -136,6 +134,7 @@ class SettingsPanel(QWidget):
         for key in LOCKED_WHILE_RUNNING:
             w[key].setEnabled(not running)
         self.prefs.set_running(running)
+        self.logging_prefs.set_running(running)
         self.locked_note.setVisible(running)
         self._update_delete()
     def _update_diag(self) -> None:
@@ -166,7 +165,8 @@ class SettingsPanel(QWidget):
             return
         v = self.values()
         for key, val in v.items():
-            if key == "persistent_memory" or key in ("memory_domains", "memory_templates", "memory_preloaded"):
+            if key in ("persistent_memory", "session_logging", "session_logging_transcripts",
+                       "memory_domains", "memory_templates", "memory_preloaded"):
                 continue  # privacy: opt-in is asked again on every launch, never stored
             self._qs.setValue("mini_opacity_pct" if key == "mini_opacity" else key,
                               round(val * 100) if key == "mini_opacity" else val)

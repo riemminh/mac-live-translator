@@ -87,8 +87,7 @@ class MainWindow(QMainWindow):
     def show_focus(self) -> None:
         self.mini.hide()
         self.stack.setCurrentWidget(self.focus)
-        self.show()
-        self.raise_()
+        self.show(); self.raise_()
     def show_memory(self) -> None:
         cfg = Config(-1, "", -1, "", **memory_options(self.settings.values()))
         dialog = MemoryView(self, self.runner.memory, cfg)
@@ -96,8 +95,7 @@ class MainWindow(QMainWindow):
         dialog.open()
     def show_mini(self) -> None:
         self.mini.set_caption(self.ui.snapshot().caption)
-        self.mini.show()  # WA_ShowWithoutActivating: no focus change
-        self.hide()
+        self.mini.show(); self.hide()  # WA_ShowWithoutActivating: no focus change
     def _freeze(self, on: bool) -> None:
         (self.ui.freeze if on else self.ui.resume)()
         self._render_all()
@@ -127,7 +125,8 @@ class MainWindow(QMainWindow):
         if self.phase in ("loading", "listening", "stopping") or not self.settings.valid():
             return
         values = self.settings.values()  # snapshot: edits made during the run apply to the next Start
-        sid = self.runner.start(lambda: self._config_factory(values))
+        sid = self.runner.start(lambda: self._config_factory(values),
+                                bool(values.get("session_logging")), bool(values.get("session_logging_transcripts")))
         if sid is None:
             return
         self.ui.start_session(sid)
@@ -149,6 +148,7 @@ class MainWindow(QMainWindow):
             change = self.ui.apply_event(kind, data)
             if change.discarded:
                 continue
+            self.runner.log_ui_applied(kind, data)
             caption, banner = caption or change.caption, banner or change.banner or change.status
             if change.history.inserted or change.history.updated or change.history.removed_front:
                 self.history.apply_change(change.history)
@@ -172,21 +172,15 @@ class MainWindow(QMainWindow):
 
     def _render_caption(self) -> None:
         view = self.ui.snapshot().caption
-        self.focus.set_caption(view)
-        self.mini.set_caption(view)
+        self.focus.set_caption(view); self.mini.set_caption(view)
     def _set_banner(self, text: str) -> None:
-        self.focus.set_banner(text)
-        self.mini.set_alert(text)  # errors/warnings stay visible in Mini until restart or acknowledged
+        self.focus.set_banner(text); self.mini.set_alert(text)  # errors/warnings stay visible in Mini until restart or acknowledged
     def _render_previous(self) -> None:
         cur = self.ui.snapshot().caption.pair_id
         self.focus.set_previous([r.vi for _, r in self.ui.history_view() if r.vi and r.seg_id != cur])
-
     def _render_all(self) -> None:
         snap = self.ui.snapshot()
-        self._render_caption()
-        self._render_previous()
-        self._set_banner(snap.banner)
-        self.focus.set_frozen(snap.frozen)
+        self._render_caption(); self._render_previous(); self._set_banner(snap.banner); self.focus.set_frozen(snap.frozen)
 
     def _push_metrics(self) -> None:
         if self.drawer.toggle.isChecked():
@@ -195,6 +189,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.runner.stop()
+        self.runner.close_logger()
         self.runner.close_memory_when_stopped()
         self.mini.close()
         super().closeEvent(event)

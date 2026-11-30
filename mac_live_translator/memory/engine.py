@@ -56,7 +56,7 @@ class TranslationMemory:
         if self.closed or not normalize(text):
             return None
         hit = self._lookup(text, context, kinds, chain)
-        self.emit("memory_lookup", {"tier": hit.tier if hit else None})
+        self.emit("memory_lookup", {"tier": hit.tier if hit else None, "hit": hit is not None})
         return hit
     def _lookup(self, text: str, context: str, kinds: tuple[str, ...], chain: bool | None) -> Hit | None:
         with self._lock:
@@ -82,7 +82,7 @@ class TranslationMemory:
 
     def commit(self, text: str, vi: str, context: str, kind: str, gen: int) -> str:
         result = self._commit(text, vi, context, kind, gen)
-        self.emit("memory_commit", {"stored": result == "stored"})
+        self.emit("memory_commit", {"stored": result == "stored", "reason": None if result == "stored" else result})
         return result
 
     def _commit(self, text: str, vi: str, context: str, kind: str, gen: int) -> str:
