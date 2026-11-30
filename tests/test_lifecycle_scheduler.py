@@ -2,7 +2,7 @@ import threading
 import time
 from collections import deque
 
-from mac_live_translator.translation import worker, worker_jobs
+from mac_live_translator.translation import reconcile_job, worker
 from mac_live_translator.translation.policy import is_filler
 from tests.test_lifecycle_support import CFG, Events, make_scheduler, make_segment, recent, wait_for
 
@@ -26,7 +26,7 @@ def test_worker_does_not_spin_while_reconcile_is_blocked_by_speech(monkeypatch):
     sched.high_jobs.clear()
     sched.low_jobs.append((seg, "hello there", time.monotonic()))
     sched.active_speaking = True
-    monkeypatch.setattr(worker_jobs, "translate", lambda text, model: "xin chào")
+    monkeypatch.setattr(reconcile_job, "translate_stream", lambda *a, **k: "xin chào")
     ev, stop = Events(), threading.Event()
     thread = threading.Thread(target=worker.run_translation_worker,
                               args=(CFG, sched, ev, stop, {"translation": 0}, recent()), daemon=True)
@@ -63,7 +63,7 @@ def test_duplicate_fragment_is_queued_once():
     sched.high_jobs.clear()
     ev, dropped = Events(), {"translation": 0}
     for _ in range(3):
-        sched.enqueue(seg, ["we", "ship", "today"], "", dropped, ev)
+        sched.enqueue(seg, ["we", "ship", "today"], "", dropped, ev, start=0)
     assert len(sched.high_jobs) == 1 and len(seg.fragments) == 1
 
 

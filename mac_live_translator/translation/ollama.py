@@ -24,6 +24,15 @@ class CancelToken(Protocol):
 USE_CONTEXT = False
 
 
+NUM_PREDICT = 160  # token cap sent to Ollama; a reply that hits it is cut off mid-sentence
+
+
+def reject_truncated(data: dict) -> None:
+    """Raise when the final Ollama chunk shows the reply stopped at the token limit."""
+    if data.get("done_reason") == "length" or data.get("eval_count", 0) >= NUM_PREDICT:
+        raise RuntimeError("Ollama reply truncated at the token limit; partial translation rejected.")
+
+
 class TranslationCancelled(Exception):
     """Raised when an in-flight translation request was intentionally aborted."""
     pass
@@ -62,12 +71,13 @@ def translate(text: str, model: str) -> str:
                     {"role": "user", "content": text},
                 ],
                 "stream": False,
-                "options": {"temperature": 0, "num_ctx": 1024, "num_predict": 160},
+                "options": {"temperature": 0, "num_ctx": 1024, "num_predict": NUM_PREDICT},
                 "keep_alive": "10m",
             },
             timeout=(5, 45),
         )
     response.raise_for_status()
+    reject_truncated(response.json())
     content = response.json()["message"]["content"].strip()
     if not content or "<think>" in content.casefold() or "```" in content or len(content) > 1000:
         raise RuntimeError("Ollama returned an empty or unexpected translation.")
@@ -114,7 +124,7 @@ def translate_stream(
                     {"role": "user", "content": prompt},
                 ],
                 "stream": True,
-                "options": {"temperature": 0, "num_ctx": 1024, "num_predict": 160},
+                "options": {"temperature": 0, "num_ctx": 1024, "num_predict": NUM_PREDICT},
                 "keep_alive": "10m",
             },
             stream=True,
@@ -130,7 +140,12 @@ def translate_stream(
                     raise TranslationCancelled("Request cancelled during streaming")
                 if not line:
                     continue
-                data = json.loads(line)
+                try:
+                    data = json.loads(line)
+                except ValueError as exc:
+                    raise RuntimeError(f"Ollama stream line is not valid JSON: {exc}") from exc
+                if not isinstance(data, dict):
+                    raise RuntimeError("Ollama stream line is not a JSON object.")
                 if data.get("error"):
                     raise RuntimeError(f"Ollama stream error: {data['error']}")
                 tok = data.get("message", {}).get("content", "")
@@ -140,6 +155,7 @@ def translate_stream(
                     if visible.strip():
                         on_token(visible)
                 if data.get("done"):
+                    reject_truncated(data)
                     if on_stats:
                         on_stats(data)
                     finished = True

@@ -13,39 +13,10 @@ from mac_live_translator.translation.cancel import CancelAny
 from mac_live_translator.translation.failure import fail_fragment
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Fragment, Segment
-from mac_live_translator.translation.ollama import TranslationCancelled, translate, translate_stream
+from mac_live_translator.translation.ollama import TranslationCancelled, translate_stream
 from mac_live_translator.translation.reconcile import check_should_reconcile, maybe_finalize
+from mac_live_translator.translation.reconcile_job import execute_reconcile_job  # noqa: F401 (re-export)
 from mac_live_translator.translation.scheduler import TranslationScheduler
-
-
-def execute_reconcile_job(
-    cfg: Config,
-    scheduler: TranslationScheduler,
-    seg: Segment,
-    rec_text: str,
-    emit: Callable[[str, dict], None],
-    recent_final_en: deque[str],
-    speech_pipe: object = None,
-    memory: TranslationMemory | None = None,
-) -> None:
-    """Retranslate full finalized English sentence to improve Vietnamese phrasing."""
-    trace(emit, seg, "reconciliation_start")
-    hit = memory.lookup(rec_text, seg.fragments[0].context if seg.fragments else "", ("full",)) if memory else None
-    try:
-        rec_result = hit.vi if hit else translate(rec_text, cfg.translation_model)
-    except Exception as exc:
-        emit("translation_delayed", {"id": seg.id, "reason": f"reconciliation failed: {exc}"})
-        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory)
-        return
-    with scheduler.cv:
-        if seg.finished:
-            return
-        seg.reconciled = True
-        for f in seg.fragments:
-            f.status = "done"
-    trace(emit, seg, "reconciliation_done")
-    maybe_finalize(seg, scheduler, recent_final_en, emit, reconciled_text=rec_result, speech_pipe=speech_pipe,
-                   memory=memory, tier=hit.tier if hit else "llm")
 
 
 def execute_fragment_job(
@@ -84,7 +55,7 @@ def execute_fragment_job(
         nonlocal last_update
         t_now = time.monotonic()
         with scheduler.cv:
-            if frag not in seg.fragments or frag.cancel.is_set():
+            if frag not in seg.fragments or frag.cancel.is_set() or stop.is_set():
                 return
             first = seg.first_vi_token_received_at is None
             if first:
@@ -93,23 +64,23 @@ def execute_fragment_job(
                 frag.first_token_at = t_now
             prev_vi = " ".join(item.vietnamese for item in seg.fragments if item is not frag and item.status == "done")
             revision = seg.revision
-        if first:
-            trace(emit, seg, "first_token_received", fragment_id=frag.id)
-        if first or t_now - last_update >= 0.05:
-            preview = " ".join(part for part in (prev_vi, text) if part).strip()
-            emit("vietnamese_partial", {
-                "id": seg.id,
-                "fragment_id": frag.id,
-                "text": preview,
-                "status": "stable",
-                "is_draft": False,
-                "is_speculative": False,
-                "revision": revision,
-                "latency": t_now - seg.started,
-                "received_at": t_now,
-                "is_filler": seg.is_filler,
-            })
-            last_update = t_now
+            if first:
+                trace(emit, seg, "first_token_received", fragment_id=frag.id)
+            if first or t_now - last_update >= 0.05:
+                preview = " ".join(part for part in (prev_vi, text) if part).strip()
+                emit("vietnamese_partial", {  # under the lock: a just-invalidated fragment shows nothing
+                    "id": seg.id,
+                    "fragment_id": frag.id,
+                    "text": preview,
+                    "status": "stable",
+                    "is_draft": False,
+                    "is_speculative": False,
+                    "revision": revision,
+                    "latency": t_now - seg.started,
+                    "received_at": t_now,
+                    "is_filler": seg.is_filler,
+                })
+                last_update = t_now
 
     req_start = time.monotonic()
     try:
@@ -151,23 +122,27 @@ def execute_fragment_job(
         frag.status = "done"
         preview = " ".join(item.vietnamese for item in seg.fragments if item.vietnamese)
         revision = seg.revision
-    if memory and not hit:
-        memory.commit(" ".join(frag.english), result, frag.context, "fragment", frag.mem_gen)
-
+        # Commit and emit under the same lock that invalidate_from/stop use: the validity check
+        # above and these two effects are atomic, so an invalidated fragment never reaches memory
+        # or the UI. Lock order is always scheduler.cv -> memory lock / emitter lock.
+        if memory and not hit:
+            memory.commit(" ".join(frag.english), result, frag.context, "fragment", frag.mem_gen)
+        emit("vietnamese_partial", {
+            "id": seg.id,
+            "fragment_id": frag.id,
+            "text": preview.strip(),
+            "status": "stable",
+            "is_draft": False,
+            "is_speculative": False,
+            "revision": revision,
+            "latency": (seg.first_vi_token_received_at or done_time) - seg.started,
+            "received_at": done_time,
+            "is_filler": seg.is_filler,
+            "tier": frag.tier,
+        })
     trace(emit, seg, "translation_done", fragment_id=frag.id, request_duration=done_time - (frag.request_start_at or req_start))
-    emit("vietnamese_partial", {
-        "id": seg.id,
-        "fragment_id": frag.id,
-        "text": preview.strip(),
-        "status": "stable",
-        "is_draft": False,
-        "is_speculative": False,
-        "revision": revision,
-        "latency": (seg.first_vi_token_received_at or done_time) - seg.started,
-        "received_at": done_time,
-        "is_filler": seg.is_filler,
-        "tier": frag.tier,
-    })
+    if stop.is_set():
+        return  # session stopped: no finalize, no reconcile, no memory commit
 
     with scheduler.cv:
         all_done = (

@@ -123,8 +123,14 @@ class TranslationScheduler:
         context: str,
         dropped: dict[str, int],
         emit: Callable[[str, dict], None],
+        start: int | None = None,
     ) -> None:
-        """Queue a new high-priority translation fragment for processing."""
+        """Queue a new high-priority translation fragment for processing.
+
+        start is the caller's index of the first word in the segment. A fragment whose start and
+        words match a live fragment is a duplicate. Repeated words at a new position are kept.
+        Without start the span is taken to begin after the committed words (never a duplicate).
+        """
         if not english:
             return
         with self.cv:
@@ -134,9 +140,12 @@ class TranslationScheduler:
                 dropped["translation"] += 1
                 emit("translation_skipped", {"id": seg.id, "reason": "queue full; stopping to avoid lost words"})
                 raise RuntimeError("Translation queue full; session stopped to avoid losing words")
-            if any(s is seg and f.english == english for s, f in self.high_jobs):
-                return  # same span already queued for this segment
-            frag = Fragment(seg.revision + 1, english, context, time.monotonic())
+            committed = len(self.committed_words(seg))
+            if start is not None and any(f.start == start and f.english == english for f in seg.fragments):
+                return  # same span (start + words) already queued or done for this segment
+            if start is not None and start != committed:
+                return  # stale span: the segment moved on since the caller looked
+            frag = Fragment(seg.revision + 1, english, context, time.monotonic(), start=committed)
             seg.fragments.append(frag)
             seg.revision += 1
             revision = seg.revision

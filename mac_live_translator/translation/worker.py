@@ -12,7 +12,8 @@ from mac_live_translator.events import EVENT_ERROR
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.speculative_worker import execute_speculative_job
 from mac_live_translator.translation.failure import FatalTranslationError
-from mac_live_translator.translation.worker_jobs import execute_fragment_job, execute_reconcile_job
+from mac_live_translator.translation.reconcile_job import execute_reconcile_job
+from mac_live_translator.translation.worker_jobs import execute_fragment_job
 
 
 def run_translation_worker(
@@ -50,7 +51,7 @@ def run_translation_worker(
                             scheduler.active_speculative_cancel = None
             else:
                 seg, rec_text = payload
-                execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe, memory)
+                execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe, memory, stop)
         except FatalTranslationError:
             raise
         except Exception as exc:  # one bad job must not kill the session silently
