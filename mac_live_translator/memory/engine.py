@@ -155,7 +155,9 @@ def build_memory(cfg: object, emit: Callable[[str, dict], None]) -> TranslationM
     """Memory for one session, or None for the LLM-only baseline. Persistent store only when opted in."""
     if not getattr(cfg, "memory_enabled", False):
         return None
-    path = getattr(cfg, "memory_db_path", "") or os.environ.get(DB_ENV, "")
+    # Opt-in rule: Config must say memory_persistent=True. The env var can only supply a PATH then.
+    opted_in = getattr(cfg, "memory_persistent", False) is True
+    path = (getattr(cfg, "memory_db_path", "") or os.environ.get(DB_ENV, "")) if opted_in else ""
     model = cfg.translation_model
     persistent = None
     if path:

@@ -128,7 +128,7 @@ def test_db_failure_is_reported_and_never_blocks(tmp_path):
 
 def test_write_failure_surfaces_through_events(tmp_path, monkeypatch):
     ev = Events()
-    cfg = type("C", (), {"memory_enabled": True, "translation_model": "m", "memory_db_path": str(tmp_path / "m.db")})()
+    cfg = type("C", (), {"memory_enabled": True, "translation_model": "m", "memory_db_path": str(tmp_path / "m.db"), "memory_persistent": True})()
     m = build_memory(cfg, ev)
 
     def boom(self, entries):

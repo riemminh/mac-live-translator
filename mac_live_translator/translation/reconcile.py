@@ -83,7 +83,10 @@ def maybe_finalize(
             tiers = {f.tier for f in seg.fragments}
             tier = "llm" if "llm" in tiers else ("persistent_exact" if "persistent_exact" in tiers else "session_exact")
         gens = {f.mem_gen for f in seg.fragments}
-        commit = memory is not None and tier == "llm" and not is_fill and complete and len(gens) == 1
+        # Full cache only for ONE whole-sentence LLM translation (reconcile pass or single fragment):
+        # 2+ stitched fragment translations are never committed as "full" (stitching can repeat/lose words).
+        whole = reconciled_text is not None or fragments_count == 1
+        commit = memory is not None and tier == "llm" and not is_fill and complete and len(gens) == 1 and whole
         context = seg.fragments[0].context
         english = seg.final_english
 

@@ -85,7 +85,7 @@ def test_unverified_rows_do_not_crowd_out_verified_in_the_capped_index(tmp_path)
 
 def test_persist_unverified_flag_restores_old_behaviour(tmp_path):
     db = tmp_path / "m.db"
-    cfg = type("C", (), {"memory_enabled": True, "translation_model": "m", "memory_db_path": str(db),
+    cfg = type("C", (), {"memory_enabled": True, "translation_model": "m", "memory_db_path": str(db), "memory_persistent": True,
                          "memory_persist_unverified": True})()
     m = build_memory(cfg, Events())
     m.commit(EN, VI, "", "full", m.generation)

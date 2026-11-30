@@ -42,7 +42,8 @@ class Config:
     fast_preview: bool = True
     memory_enabled: bool = True  # False = LLM-only baseline (no lookups, no commits)
     memory_session_cap: int = 2000
-    memory_db_path: str = ""  # "" = persistent memory off (no file is created); set a path to opt in
+    memory_persistent: bool = False  # explicit opt-in; False can never be overridden by env or path
+    memory_db_path: str = ""  # used only when memory_persistent is True; "" then falls back to env MAC_LIVE_TRANSLATOR_MEMORY_DB
     memory_index_cap: int = 10_000
     memory_persist_unverified: bool = False  # True = also persist/reuse model output (not user-approved)
 
