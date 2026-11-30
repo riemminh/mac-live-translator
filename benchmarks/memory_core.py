@@ -13,14 +13,12 @@ from typing import Callable
 from benchmarks.ollama_ctl import unload_and_verify
 from benchmarks.run_text import one_request
 from mac_live_translator.memory.engine import TranslationMemory
+from mac_live_translator.memory.normalize import is_ambiguous, normalize
 from mac_live_translator.memory.persistent import PersistentMemory
 
-SHORT_WORDS = 2  # mirrors normalize.MAX_AMBIGUOUS_WORDS: short replies need a context
-
-
 def ctx_of(text: str, fx: dict) -> str:
-    """Context question for short replies; others do not need one."""
-    return fx["context"] if len(text.split()) <= SHORT_WORDS else ""
+    """Context question for ambiguous short replies (production rule); others need none."""
+    return fx["context"] if is_ambiguous(normalize(text)) else ""
 
 
 def request(memory: TranslationMemory | None, translate: Callable, model: str, text: str,

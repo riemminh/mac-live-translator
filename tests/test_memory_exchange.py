@@ -14,7 +14,7 @@ def doc(entries, **over):
     return json.dumps({**base, **over})
 
 
-ROW = {"en": "We ship today.", "vi": "Hôm nay giao hàng."}
+ROW = {"en": "We ship the release today.", "vi": "Hôm nay giao hàng."}
 
 
 @pytest.mark.parametrize("raw", [
@@ -47,24 +47,24 @@ def test_preview_is_a_dry_run_and_counts_duplicates():
     m = TranslationMemory("m")
     p = preview_import(doc([ROW, ROW]), m)
     assert p.ok and len(p.entries) == 1 and p.duplicates == 1
-    assert len(m.session) == 0 and m.lookup("We ship today.") is None
+    assert len(m.session) == 0 and m.lookup("We ship the release today.") is None
 
 
 def test_imports_are_unverified_unless_confirmed():
     m = TranslationMemory("m")
     rows = [{**ROW, "verified": True}]
     apply_import(preview_import(doc(rows), m), m)
-    assert m.lookup("We ship today.").level == "model_generated"
+    assert m.lookup("We ship the release today.").level == "model_generated"
     m2 = TranslationMemory("m")
     apply_import(preview_import(doc(rows), m2), m2, confirm_verified=True)
-    assert m2.lookup("We ship today.").level == "user_verified"
+    assert m2.lookup("We ship the release today.").level == "user_verified"
 
 
 def test_import_never_overwrites_user_verified():
     m = TranslationMemory("m")
-    m.verify("We ship today.", "Bản người dùng.")
+    m.verify("We ship the release today.", "Bản người dùng.")
     apply_import(preview_import(doc([{**ROW, "verified": True}]), m), m, confirm_verified=True)
-    assert m.lookup("We ship today.").vi == "Bản người dùng."
+    assert m.lookup("We ship the release today.").vi == "Bản người dùng."
 
 
 def test_unconfirmed_curated_scope_is_not_context_independent():
