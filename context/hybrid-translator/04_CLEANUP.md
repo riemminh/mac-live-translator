@@ -1,5 +1,7 @@
 # File migration / cleanup map
 
+Phase 08 implementation and verified removals are recorded in [Final architecture and cleanup](reports/phase08/ARCHITECTURE_CLEANUP.md). The map below describes the original migration plan.
+
 Based on main tree at reviewed HEAD. **No blind `rm -rf`**. Delete only after replacement passes and import/reference scan. Git history preserves old features; no need to duplicate dead code into an archive directory inside runtime package. If user still needs old Copilot, retain legacy branch before removal. No files have been deleted by creating this context.
 
 ## KEEP

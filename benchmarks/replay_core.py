@@ -8,7 +8,7 @@ import threading
 import time
 import wave
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, TextIO
 
 import numpy as np
 
@@ -44,16 +44,19 @@ def schedule(n_blocks: int, block_s: float = BLOCK_S) -> list[float]:
 class EventLog:
     """Thread-safe event recorder; `emit` has the same signature as the pipeline's."""
 
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic, stream: TextIO | None = None) -> None:
+        self.stream = stream
         self.clock = clock
         self.t0 = clock()
         self.rows: list[dict[str, Any]] = []
         self._lock = threading.Lock()
 
     def emit(self, event: str, data: dict | None = None) -> None:
-        row = {"t": round(self.clock() - self.t0, 4), "event": event, "data": data or {}}
         with self._lock:
+            row = {"t": round(self.clock() - self.t0, 4), "event": event, "data": data or {}}
             self.rows.append(row)
+            if self.stream is not None:
+                self.stream.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
     def write(self, path: Path) -> None:
         """Write JSONL; refuses to overwrite an existing file."""
@@ -65,7 +68,8 @@ class EventLog:
 
 def feed(blocks: list[np.ndarray], q: queue.Queue, log: EventLog,
          clock: Callable[[], float] = time.monotonic,
-         sleep: Callable[[float], None] = time.sleep, block_s: float = BLOCK_S) -> int:
+         sleep: Callable[[float], None] = time.sleep, block_s: float = BLOCK_S,
+         progress: Callable[[float], None] | None = None) -> int:
     """Deliver blocks in real time as (seq, monotonic_stamp, block). Returns dropped count.
 
     Full queue drops the block (the live capture drops the oldest; here a seq gap
@@ -73,10 +77,14 @@ def feed(blocks: list[np.ndarray], q: queue.Queue, log: EventLog,
     """
     start = clock()
     dropped = 0
+    next_sample = 0.0
     for i, (off, block) in enumerate(zip(schedule(len(blocks), block_s), blocks), start=1):
         wait = start + off - clock()
         if wait > 0:
             sleep(wait)
+        if progress is not None and off >= next_sample:
+            progress(off)
+            next_sample += 1.0
         try:
             q.put_nowait((i, clock(), block))
         except queue.Full:

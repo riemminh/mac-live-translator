@@ -4,7 +4,7 @@ import pytest
 
 from mac_live_translator.translation import worker, worker_jobs
 from mac_live_translator.translation.failure import FatalTranslationError
-from mac_live_translator.translation.ollama import TranslationCancelled
+from mac_live_translator.translation.envit5 import TranslationCancelled
 from mac_live_translator.translation.reconcile import maybe_finalize
 from tests.test_lifecycle_support import CFG, Events, make_scheduler, make_segment, recent, wait_for
 

@@ -21,7 +21,7 @@ from mac_live_translator.cli.legacy_workers import (
     make_tts_worker,
 )
 from mac_live_translator.config import Config
-from mac_live_translator.translation.ollama import check_ollama, translate
+from mac_live_translator.translation.envit5 import check_ready
 
 
 def run_legacy_cli(
@@ -31,11 +31,10 @@ def run_legacy_cli(
 ) -> None:
     """Run legacy fixed-chunk capture and synchronous/spoken interpretation loop."""
     check_route(cfg)
-    check_ollama(cfg.translation_model)
-    print("Loading cached Whisper model and warming local Ollama...", flush=True)
+    print("Loading verified local Whisper and EnViT5 models...", flush=True)
+    check_ready()
     prepare_whisper(cfg.whisper_model)
     transcribe(np.zeros(ASR_RATE, dtype=np.float32), cfg.whisper_model)
-    translate("Hello.", cfg.translation_model)
     print(f"Input: {cfg.input_name} | Output: {cfg.output_name} | Voice: {cfg.voice or 'off'}")
     print(f"ASR: {cfg.whisper_model} | Translation: {cfg.translation_model}")
     print(f"Fixed chunks: {cfg.chunk_seconds:g}s | stale limit: {cfg.max_lag:g}s")

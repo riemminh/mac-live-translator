@@ -18,8 +18,8 @@ Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route
 | 05 | Fast model qualification + pre-implementation fixes | Benchmarked: NO-GO (opus-mt-en-vi), no adapter; TranslateGemma vẫn mặc định. Pre-implementation fixes (FA, FB) xong, unit test; 751 test pass; Mac smoke NOT RUN | FB `5eba2bc`, FA `9059e02`, BM `ebd4d12`, `reports/phase05/{RS_candidate,FA_templates_fix,FB_wiring_fences,BM_fastmodel,INT_gate}.md` | integration owner; chờ review độc lập |
 | 06 | Streaming + fuzzy guard | Guard chất lượng + lifecycle + ngưỡng fragment 8: PASS theo test (799) và 1 replay preliminary (n=1); fuzzy SKIPPED; Mac meeting/15 phút NOT RUN | Q `aa76813`, M `cc8d804`, L `2953751`..`d9b09b1`, commit 'phase06: integration gate and progress', `reports/phase06/{Q_guards,M_baseline,L_lifecycle,INT_gate}.md` | chưa có review độc lập |
 | 06.1 | EnViT5 CT2 INT8 thay TranslateGemma/Ollama (E1 engine, E2 memory/đúng đắn, E3 runtime/UI) | PASS cho mục có bằng chứng (821 test, replay 2 pass không Ollama n=1 PRELIMINARY, ui_smoke 25 PASS); tải model mới, BlackHole/meeting thật, 15 phút, native review NOT RUN | `4376291`, `acc24bb`, `a4112ad`, `8e5f907`, `acd483b`, `reports/phase061/{E1_engine,E2_memory,E3_runtime_ui,INT_gate}.md` | chưa có review độc lập |
-| 07 | Memory Management, Debug UI và review fixes | PASS integration (831 tests, Cocoa smoke 28 PASS, replay thật 1 pass). Semantic SKIPPED | `reports/phase07/INT_gate.md` | chờ independent review |
-| 08 | Cleanup + integration + final benchmark | NOT STARTED | — | — |
+| 07 | Memory Management, Debug UI và review fixes | PASS integration (831 tests, Cocoa smoke 28 PASS, replay thật 1 pass). Semantic SKIPPED | `reports/phase07/INT_gate.md` | review tại `d2a22e4`, user chấp nhận với sửa tiếp ở Phase 08 |
+| 08 | Cleanup, model integrity, memory race fixes và final gate | IN PROGRESS | `reports/phase08/INT_gate.md` | — |
 
 Allowed: NOT STARTED / IN PROGRESS / FAIL / BLOCKED-HARDWARE / BLOCKED / PASS / SKIPPED (optional only with rationale). Không dùng PASS nếu tests chưa chạy. Nếu hardware blocked, chỉ tiếp tục phase độc lập sau khi ghi rõ giới hạn và user chấp nhận.
 

@@ -117,3 +117,27 @@ def test_memory_dialog_loads_preloaded_and_closes_after_async_result(qapp, tmp_p
     view.close()
     assert not view.isVisible()
     win.close()
+
+
+def test_physical_delete_closes_writer_without_forgetting_session(tmp_path):
+    from mac_live_translator.config import Config
+    from mac_live_translator.gui.memory_delete import delete_async
+    from mac_live_translator.gui.memory_workspace import MemoryWorkspace
+    from mac_live_translator.memory.admin import clear_persistent_db
+
+    db = tmp_path / "memory.db"
+    cfg = Config(-1, "", -1, "", memory_persistent=True, memory_db_path=str(db))
+    workspace = MemoryWorkspace()
+    try:
+        memory = workspace.tasks.submit(workspace.for_config, cfg).result(timeout=2)
+        en, vi = "We will review the build tomorrow.", "Ngày mai chúng tôi sẽ xem xét bản dựng."
+        assert memory.verify(en, vi)
+        assert memory.persistent.entries().result(timeout=2)
+        assert "Đã xóa" in delete_async(workspace, db, clear_persistent_db).result(timeout=2)
+        assert not db.exists() and not memory.persistent.enabled and memory.lookup(en).vi == vi
+        cfg.memory_persistent = False
+        reopened = workspace.tasks.submit(workspace.for_config, cfg).result(timeout=2)
+        assert reopened.lookup(en).vi == vi and reopened.persistent is None
+    finally:
+        workspace.tasks.submit(workspace.release).result(timeout=2)
+        workspace.tasks.shutdown()

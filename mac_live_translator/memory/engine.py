@@ -28,7 +28,6 @@ class Hit:
 
 
 class TranslationMemory:
-    """Session LRU plus optional persistent store. Safe to call from any thread."""
     def __init__(self, model: str, session_cap: int = 2000, persistent: PersistentMemory | None = None,
                  src: str = "en", tgt: str = "vi", chain: Chain | None = None) -> None:
         self.model, self.src, self.tgt = model, src, tgt
@@ -38,12 +37,11 @@ class TranslationMemory:
         self.persistent = persistent
         self.generation = 0
         self._lock = threading.RLock()  # one lock for generation bumps and check-then-put
-        self.closed = False
+        self.closed = self.editing = False
         self.emit: Callable[[str, dict], None] = lambda kind, data: None
 
     def _key(self, text: str, kind: str, scope: str) -> Key:
         return Key(self.src, self.tgt, normalize(text), kind, scope, self.policy, self.model)
-
     def _scopes(self, text: str, context: str) -> list[str]:
         scope = scope_for(normalize(text), context)
         return [CURATED_SCOPE] if scope is None else [scope, CURATED_SCOPE]
@@ -60,9 +58,9 @@ class TranslationMemory:
         hit = self._lookup(text, context, kinds, chain)
         self.emit("memory_lookup", {"tier": hit.tier if hit else None})
         return hit
-
     def _lookup(self, text: str, context: str, kinds: tuple[str, ...], chain: bool | None) -> Hit | None:
-        exact = self._exact(text, context, kinds)
+        with self._lock:
+            exact = self._exact(text, context, kinds)
         if exact is not None and RANK[exact.level] >= RANK[GUARD_CHECKED]:
             return exact
         if self.chain is not None and (kinds == ("full",) if chain is None else chain):
@@ -89,7 +87,7 @@ class TranslationMemory:
 
     def _commit(self, text: str, vi: str, context: str, kind: str, gen: int) -> str:
         """Store a finished model translation. Returns "stored" or the reason it was refused."""
-        if self.closed or gen != self.generation:
+        if self.closed or self.editing or gen != self.generation:
             return "stale generation"
         reason = check_quality(text, vi)
         if reason:
@@ -99,7 +97,7 @@ class TranslationMemory:
             return "ambiguous without context"
         entry = Entry(self._key(text, kind, scope), normalize(vi), MODEL_GENERATED, self.model)
         with self._lock:
-            if self.closed or gen != self.generation:
+            if self.closed or self.editing or gen != self.generation:
                 return "stale generation"
             self.session.put(entry)
             if kind == "full" and self.persistent is not None:  # refused unless allow_unverified (see persistent)
@@ -117,6 +115,8 @@ class TranslationMemory:
             return False
         key = self._key(text, kind, scope)
         with self._lock:
+            if self.closed or self.editing:
+                return False
             old = self.session.get(key) or (self.persistent.get(key) if self.persistent is not None else None)
             if old is None:
                 return False
@@ -132,7 +132,7 @@ class TranslationMemory:
         count = 0
         for entry in checked:
             with self._lock:
-                if self.closed or gen != self.generation:
+                if self.closed or self.editing or gen != self.generation:
                     break
                 count += int(self.session.put(entry))
                 if persist and self.persistent is not None and entry.key.kind == "full":
@@ -146,6 +146,8 @@ class TranslationMemory:
             return False
         entry = Entry(self._key(text, "full", scope), normalize(vi), USER_VERIFIED, "user")
         with self._lock:
+            if self.closed or self.editing:
+                return False
             self.session.put(entry)
             if self.persistent is not None:
                 self.persistent.put(entry, self.persistent.generation)
@@ -158,7 +160,6 @@ class TranslationMemory:
             self.session.clear()
 
     def clear_persistent(self) -> None:
-        """Forget persisted entries (logical delete) and fence in-flight commits."""
         with self._lock:
             self.generation += 1
             if self.persistent is not None:

@@ -30,7 +30,11 @@ def format_metrics(m: dict[str, Any]) -> str:
     lines.append("Tier/đếm: " + (", ".join(tiers) or "N/A"))
     stats = m.get("runtime") or {}
     asr, rss = m.get("asr_ms"), m.get("peak_rss_mib")
-    lines.append(f"Whisper: {f'{asr:.1f} ms' if asr is not None else 'N/A'}"
+    asr_series = m.get("asr") or {}
+    def ms(value: float | None) -> str:
+        return "N/A" if value is None else f"{value:.1f} ms"
+    lines.append(f"Whisper: {ms(asr)} · P50 {ms(asr_series.get('p50'))} · P95 {ms(asr_series.get('p95'))}"
+                 f" · n={na(asr_series.get('n') or None)}"
                  f" · RSS đỉnh tiến trình: {f'{rss:.1f} MiB' if rss is not None else 'N/A'}")
     calls = stats.get("inference")
     breakdown = " · ".join(f"{k}={stats.get('inference:' + k, 0)}" for k in ("fragment", "speculative", "reconcile"))

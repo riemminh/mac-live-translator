@@ -86,3 +86,19 @@ def test_drawer_text_na_and_values():
     assert "P50 0.12s · P95 0.12s · n=5" in text
     assert "Template 50.0%" in text and "stale: 1" in text and "185.0 ms" in text
     assert "Cache từ chối: 1 / 1" in text
+
+
+def test_asr_percentiles_use_every_decode_in_buffer_and_reset():
+    from mac_live_translator.gui.event_drain import EventBuffer
+
+    buf = EventBuffer()
+    ui = UiState()
+    ui.start_session(1)
+    for ms in (130, 150, 160, 180, 250):
+        buf.put("asr_latency", {"ms": ms})
+    for kind, data in buf.drain():
+        ui.apply_event(kind, data)
+    assert ui.metrics_snapshot()["asr"] == {"n": 5, "p50": 160, "p95": 236}
+    assert "P50 160.0 ms · P95 236.0 ms · n=5" in format_metrics(ui.metrics_snapshot())
+    ui.start_session(2)
+    assert ui.metrics_snapshot()["asr"] == {"n": 0, "p50": None, "p95": None}

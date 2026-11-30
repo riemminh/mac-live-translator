@@ -130,3 +130,38 @@ def test_sqlite_write_lock_does_not_block_lookup_or_publish_uncommitted_edit(tmp
     change.result(timeout=2)
     assert memory.lookup(EN).vi == "Bản mới."
     memory.close()
+
+
+def test_manager_delete_fences_commits_during_sqlite_wait_and_keeps_unrelated_write(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from mac_live_translator.memory.manage import entries, modify
+
+    path = tmp_path / "memory.db"
+    memory = open_mem(path, allow_unverified=True)
+    memory.verify(EN, VI)
+    old, = entries(memory, "Persistent")
+    generation = memory.generation
+    other = "We will review the build tomorrow."
+    lock = sqlite3.connect(path)
+    lock.execute("BEGIN IMMEDIATE")
+    with ThreadPoolExecutor() as pool:
+        try:
+            assert memory.verify(other, "Ngày mai chúng tôi sẽ xem xét bản dựng.")
+            deletion = pool.submit(modify, memory, "Persistent", old, None)
+            assert wait_for(lambda: memory.generation != generation)
+            during = memory.generation
+            assert not deletion.done()
+            assert memory.commit(EN, VI, "", "full", generation) == "stale generation"
+            assert memory.commit(EN, VI, "", "full", during) == "stale generation"
+        finally:
+            lock.rollback()
+            lock.close()
+        deletion.result(timeout=2)
+    assert memory.commit(EN, VI, "", "full", during) == "stale generation"
+    assert memory.lookup(EN) is None
+    assert [e.key.text for e in entries(memory, "Persistent")] == [other]
+    memory.close()
+    reloaded = open_mem(path, allow_unverified=True)
+    assert [e.key.text for e in entries(reloaded, "Persistent")] == [other]
+    reloaded.close()

@@ -93,6 +93,7 @@ def run_asr_worker(
         seg.is_filler = is_filler(current)
 
         if final:
+            trace(emit, seg, "speech_end", voiced_end=last_voice)
             handle_final(seg, text, current, now, scheduler, recent_final_en, emit, dropped, stop, memory)
             return
 

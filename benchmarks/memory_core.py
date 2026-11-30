@@ -10,7 +10,6 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from benchmarks.ollama_ctl import unload_and_verify
 from benchmarks.run_text import one_request
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.memory.normalize import is_ambiguous, normalize
@@ -54,7 +53,7 @@ def sweep(memory, translate, model, texts, fx, phase, run) -> list[dict]:
     return [request(memory, translate, model, t, ctx_of(t, fx), phase, run, i) for i, t in enumerate(texts)]
 
 
-def cold(translate, model, text, fx, run, unload: Callable = unload_and_verify) -> list[dict]:
+def cold(translate, model, text, fx, run, unload: Callable) -> list[dict]:
     """Verified-cold first request: baseline, then hybrid with empty memory."""
     rows: list[dict] = []
     for phase, mem in (("baseline_cold", None), ("hybrid_cold", TranslationMemory(model))):

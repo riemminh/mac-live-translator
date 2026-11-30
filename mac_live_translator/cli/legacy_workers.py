@@ -15,7 +15,7 @@ import scipy.signal
 from mac_live_translator.asr.whisper import ASR_RATE, transcribe
 from mac_live_translator.audio.tts import play_audio
 from mac_live_translator.config import Config
-from mac_live_translator.translation.ollama import translate_stream
+from mac_live_translator.translation.envit5 import translate_stream
 
 
 @dataclass(frozen=True)

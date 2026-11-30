@@ -29,7 +29,7 @@ def main() -> None:
     parser.add_argument("--max-lag", type=float, default=DEFAULT_MAX_LAG)
     parser.add_argument("--voice")
     parser.add_argument("--whisper-model", default=WHISPER_MODEL)
-    parser.add_argument("--translation-model", default=TRANSLATION_MODEL)
+    parser.add_argument("--translation-model", default=TRANSLATION_MODEL, choices=(TRANSLATION_MODEL,))
     parser.add_argument("--speak", action="store_true", help="Optional legacy Vietnamese TTS replacement mode")
     args = parser.parse_args()
 
@@ -58,7 +58,7 @@ def main() -> None:
 
     output, output_name = resolve_device(args.output_device, "output")
     check_output(output, output_name)
-    voice = choose_voice(args.voice)
+    voice = choose_voice(args.voice) if args.speak or args.test_voice else ""
     output_ident = device_identity(output)
 
     cfg = Config(
@@ -70,7 +70,7 @@ def main() -> None:
         chunk_seconds=args.chunk_seconds,
         min_rms=args.min_rms,
         voice=voice,
-        whisper_model=prepare_whisper(args.whisper_model),
+        whisper_model=args.whisper_model,
         translation_model=args.translation_model,
         speak=args.speak,
         max_lag=args.max_lag,
@@ -85,6 +85,7 @@ def main() -> None:
     input_index, input_name = resolve_device(args.input_device, "input")
     cfg.input_device = input_index
     cfg.input_name = input_name
+    cfg.whisper_model = prepare_whisper(args.whisper_model)
 
     run_legacy_cli(cfg)
 

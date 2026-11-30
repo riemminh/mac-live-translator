@@ -7,7 +7,6 @@ import threading
 
 import pytest
 
-from mac_live_translator.config import ENGINE_ID, ENVIT5_REVISION
 from mac_live_translator.translation import envit5
 from mac_live_translator.translation.model_files import ModelNotSetUp, check_model_dir
 
@@ -86,10 +85,14 @@ def test_missing_model_error_names_command(tmp_path):
 def test_manifest_must_match_pinned_revision(tmp_path):
     for name in ("model.bin", "spiece.model", "shared_vocabulary.json", "config.json"):
         (tmp_path / name).write_text("x")
-    (tmp_path / "manifest.json").write_text(json.dumps({"engine_id": ENGINE_ID, "revision": "other"}))
+    from mac_live_translator.setup_model import write_manifest
+    write_manifest(tmp_path)
+    manifest = tmp_path / "manifest.json"
+    data = json.loads(manifest.read_text())
+    manifest.write_text(json.dumps({**data, "revision": "other"}))
     with pytest.raises(ModelNotSetUp):
         check_model_dir(tmp_path)
-    (tmp_path / "manifest.json").write_text(json.dumps({"engine_id": ENGINE_ID, "revision": ENVIT5_REVISION}))
+    manifest.write_text(json.dumps(data))
     assert check_model_dir(tmp_path) == tmp_path
 
 
@@ -125,14 +128,40 @@ def test_engine_loads_once_and_is_reused(monkeypatch, tmp_path):
     assert (made[0]["compute_type"], made[0]["intra_threads"], made[0]["inter_threads"]) == ("int8", 2, 1)
 
 
-def test_startup_rejects_modified_model_bin(tmp_path):
-    from mac_live_translator.translation.model_files import sha256_of
+@pytest.mark.parametrize("name", ["model.bin", "spiece.model", "shared_vocabulary.json", "config.json"])
+def test_startup_rejects_modified_required_file(tmp_path, monkeypatch, name):
+    from mac_live_translator.setup_model import write_manifest
+    from mac_live_translator.translation.model_files import EXPECTED_SHA256, sha256_of
 
-    for name in ("model.bin", "spiece.model", "shared_vocabulary.json", "config.json"):
-        (tmp_path / name).write_bytes(b"original")
-    model_file = tmp_path / "model.bin"
-    manifest = {"engine_id": ENGINE_ID, "revision": ENVIT5_REVISION, "model_bin_sha256": sha256_of(model_file)}
-    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
-    model_file.write_bytes(b"corrupt")
-    with pytest.raises(ModelNotSetUp, match="SHA-256 mismatch"):
+    for required in EXPECTED_SHA256:
+        (tmp_path / required).write_bytes(b"test fixture")
+    checksum = sha256_of(tmp_path / name)
+    for required in EXPECTED_SHA256:
+        monkeypatch.setitem(EXPECTED_SHA256, required, checksum)
+    write_manifest(tmp_path)
+    (tmp_path / name).write_bytes(b"corrupt")
+    with pytest.raises(ModelNotSetUp, match=name + " SHA-256 mismatch"):
         envit5.Envit5Engine(tmp_path).load()
+
+
+def test_repair_keeps_previous_installation_until_all_checksums_pass(tmp_path, monkeypatch):
+    from mac_live_translator.setup_model import install
+    from mac_live_translator.translation.model_files import EXPECTED_SHA256, sha256_of, verify_model_dir
+
+    source, target = tmp_path / "source", tmp_path / "target"
+    source.mkdir()
+    target.mkdir()
+    (target / "user-note").write_text("keep")
+    for name in EXPECTED_SHA256:
+        (source / name).write_text(name)
+        monkeypatch.setitem(EXPECTED_SHA256, name, sha256_of(source / name))
+    weights = source / "model.bin"
+    weights.write_text("corrupted")
+    with pytest.raises(ModelNotSetUp, match="model.bin SHA-256 mismatch"):
+        install(target, source)
+    assert (target / "user-note").read_text() == "keep"
+    weights.write_text(weights.name)
+    install(target, source)
+    assert verify_model_dir(target) == target
+    backup, = tmp_path.glob("target.backup-*/model/user-note")
+    assert backup.read_text() == "keep"

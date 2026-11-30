@@ -53,6 +53,12 @@ class MemoryWorkspace:
             self.memory.disable_persistent()
             self._signature = None
 
+    def close_saved_store(self) -> None:
+        """Drain the disabled writer before physical deletion, preserving Session RAM."""
+        self.opt_out()
+        if self.memory is not None and self.memory.persistent is not None:
+            self.memory.persistent.stop(timeout=None)
+
     def session_memory(self, cfg: Config, emit: Callable[[str, dict], None]) -> TranslationMemory | None:
         memory = self.tasks.submit(self.for_config, cfg, True).result()
         if self.error:

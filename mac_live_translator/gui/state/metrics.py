@@ -37,6 +37,7 @@ class MetricsModel:
         self.inference: deque[float] = deque(maxlen=max_segments)
         self.runtime: Counter[str] = Counter()
         self.asr_ms: float | None = None
+        self.asr_samples: deque[float] = deque(maxlen=max_segments)
         self.peak_rss_mib: float | None = None
 
     def reset(self) -> None:
@@ -45,6 +46,7 @@ class MetricsModel:
         self.counts.clear()
         self.backlog = self.asr_ms = self.peak_rss_mib = None
         self.inference.clear()
+        self.asr_samples.clear()
         self.runtime.clear()
 
     def telemetry(self, kind: str, d: dict[str, Any]) -> None:
@@ -62,6 +64,7 @@ class MetricsModel:
             self.runtime["rejected"] += int(not d["stored"])
         elif kind == "asr_latency":
             self.asr_ms = d["ms"]
+            self.asr_samples.append(d["ms"])
         elif kind == "health":
             self.backlog = d.get("translation_backlog", self.backlog)
             self.peak_rss_mib = d.get("peak_rss_mib", self.peak_rss_mib)
@@ -115,8 +118,9 @@ class MetricsModel:
         out: dict[str, Any] = {"backlog": self.backlog, "counts": dict(self.counts), "segments": len(self.per_seg)}
         out["tiers"] = self.tier_stats()
         out.update(runtime=dict(self.runtime), asr_ms=self.asr_ms, peak_rss_mib=self.peak_rss_mib)
-        samples = list(self.inference)
-        out["translation"] = {"n": len(samples), "p50": percentile(samples, 50), "p95": percentile(samples, 95)}
+        for key, series in (("asr", self.asr_samples), ("translation", self.inference)):
+            samples = list(series)
+            out[key] = {"n": len(samples), "p50": percentile(samples, 50), "p95": percentile(samples, 95)}
         for name in SERIES:
             vals = [r[name] for r in self.per_seg.values() if r[name] is not None]
             out[name] = {"n": len(vals), "p50": percentile(vals, 50), "p95": percentile(vals, 95)}

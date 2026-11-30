@@ -118,3 +118,20 @@ def test_foreign_model_output_requires_explicit_user_verification():
     assert apply_import(preview, memory) == 0
     assert apply_import(preview, memory, confirm_verified=True) == 1
     assert memory.lookup(GOOD["en"]).level == "user_verified"
+
+
+def test_persistent_import_evicts_old_session_shadow_and_keeps_approved_duplicates(tmp_path):
+    from mac_live_translator.memory.manage import import_rows, modify
+
+    memory = TranslationMemory("m", persistent=PersistentMemory(str(tmp_path / "m.db"), "m", lambda _: None))
+    assert memory.commit(GOOD["en"], GOOD["vi"], "", "full", memory.generation) == "stored"
+    old, = memory.session.entries()
+    modify(memory, "Session", old, "Bản nháp do tôi chỉnh.")
+    vi = "Chúng tôi giao bản phát hành hôm nay."
+    raw = doc([{**GOOD, "vi": vi, "verified": True}])
+    assert import_rows(memory, "Persistent", preview_import(raw, memory), True) == 1
+    assert memory.session.entries() == []
+    hit = memory.lookup(GOOD["en"])
+    assert (hit.vi, hit.tier) == (vi, "persistent_exact")
+    assert import_rows(memory, "Persistent", preview_import(raw, memory), True) == 0
+    memory.close()

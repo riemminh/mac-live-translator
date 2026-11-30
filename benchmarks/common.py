@@ -54,13 +54,7 @@ def loaded_model_mem_mb(models: list[dict] | None = None) -> dict[str, float | N
     Values are None when /api/ps is unreachable. `models` can be injected for tests.
     """
     if models is None:
-        try:
-            import requests
-            with requests.Session() as s:
-                s.trust_env = False
-                models = s.get("http://127.0.0.1:11434/api/ps", timeout=3).json().get("models", [])
-        except Exception:
-            return {"loaded_model_mem_mb": None, "loaded_model_vram_mb": None}
+        return {"loaded_model_mem_mb": None, "loaded_model_vram_mb": None}
     return {"loaded_model_mem_mb": round(sum(m.get("size", 0) for m in models) / 2**20, 1),
             "loaded_model_vram_mb": round(sum(m.get("size_vram", 0) for m in models) / 2**20, 1)}
 

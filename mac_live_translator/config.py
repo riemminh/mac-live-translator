@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 # Model Defaults
 WHISPER_MODEL = "mlx-community/whisper-small.en-mlx"
+WHISPER_REVISION = "52a88bf6e98b114a210c21bb83e22d6e1505cb73"
 # Translation engine: VietAI/envit5-translation converted to CTranslate2 INT8, run fully offline.
 ENGINE_ID = "envit5-ct2-int8"
 ENVIT5_REPO = "VietAI/envit5-translation"
 ENVIT5_REVISION = "840bc88104d5a4277af740eaedb024df8c3093e7"
 # Created once by `python -m mac_live_translator.setup_model`; the runtime never downloads.
-MODEL_DIR = Path.home() / "Library" / "Application Support" / "mac-live-translator" / "models" / ENGINE_ID
+_DEFAULT_MODEL_DIR = Path.home() / "Library" / "Application Support" / "mac-live-translator" / "models" / ENGINE_ID
+MODEL_DIR = Path(os.environ.get("MAC_LIVE_TRANSLATOR_MODEL_DIR") or _DEFAULT_MODEL_DIR).expanduser()
 TRANSLATION_MODEL = ENGINE_ID  # informational only: there is exactly one engine, nothing selects it
-CLAUDE_MODEL = "claude-haiku-5-5"
 DEFAULT_VOICE = "Linh"
 
 # Audio Pipeline Defaults
@@ -23,10 +25,6 @@ TARGET_SAMPLE_RATE = 16_000
 DEFAULT_CHUNK_SECONDS = 4.0
 DEFAULT_MIN_RMS = 0.004
 DEFAULT_MAX_LAG = 12.0
-
-# Supported Document File Extensions
-SUPPORTED_DOC_EXTENSIONS = {".md", ".markdown", ".txt"}
-
 
 @dataclass
 class Config:
@@ -54,25 +52,4 @@ class Config:
     memory_domains: tuple[str, ...] = ("daily", "interview", "workplace", "software")  # enabled phrase/template domains
     memory_templates: bool = True  # typed templates (needs memory_enabled and at least one domain)
     memory_preloaded: bool = True  # curated preloaded phrases (read-only)
-
-
-def load_local_env() -> None:
-    """Load key-value pairs from .env into os.environ if not already present."""
-    import os
-    for env_path in (Path(".env"), Path(__file__).resolve().parent / ".env"):
-        if env_path.is_file():
-            try:
-                for line in env_path.read_text(encoding="utf-8").splitlines():
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        k, v = line.split("=", 1)
-                        k = k.strip()
-                        v = v.strip().strip("'\"")
-                        if k and k not in os.environ:
-                            os.environ[k] = v
-            except Exception:
-                pass
-
-
-load_local_env()
 

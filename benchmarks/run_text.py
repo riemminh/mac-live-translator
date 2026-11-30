@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Callable
 
 from benchmarks.common import loaded_model_mem_mb
-from benchmarks.ollama_ctl import unload_and_verify
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "text_en.json"
 
@@ -39,12 +38,12 @@ def one_request(translate: Callable, text: str, model: str, phase: str, run: int
                 "eval_count", "eval_duration", "total_duration"):
         if key in stats:
             row[f"ollama_{key}"] = stats[key]
-    row.update(loaded_model_mem_mb())  # /api/ps size, not process RSS
+    row.update(loaded_model_mem_mb())  # unavailable in the retired runner
     return row
 
 
 def run_benchmark(sentences: list[str], model: str, cold_runs: int, warm_runs: int,
-                  translate: Callable, unload: Callable = unload_and_verify) -> list[dict]:
+                  translate: Callable, unload: Callable) -> list[dict]:
     """Return result rows. Each cold run must start from a verified-unloaded model."""
     rows: list[dict] = []
     for i in range(cold_runs):

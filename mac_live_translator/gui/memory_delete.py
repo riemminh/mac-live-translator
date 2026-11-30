@@ -53,7 +53,7 @@ def run_delete(parent: QWidget, path: Path, clear_fn: ClearFn, confirm: ConfirmF
 
 def delete_async(workspace, path: Path, clear_fn: ClearFn):
     def delete() -> str:
-        workspace.release()
+        workspace.close_saved_store()
         return delete_message(clear_fn(str(path)))
 
     return workspace.tasks.submit(delete)

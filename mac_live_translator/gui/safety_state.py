@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-TELEMETRY = {"status", "vietnamese_partial", "english_partial", "trace", "engine_inference", "coverage", "coverage_final"}
 SAFETY_EVENTS = {"error", "translation_skipped", "translation_delayed", "translation_incomplete", "health", "buffer_overflow"}
 
 
@@ -60,13 +59,3 @@ class SafetyState:
         if self.backlog >= 4:
             parts.append(f"⏳ Hàng đợi: {self.backlog}")
         return "  |  ".join(parts)
-
-
-def handle_safety_event(win: Any, kind: str, data: dict[str, Any]) -> None:
-    """Update the session's SafetyState and show it in the always-visible alert label."""
-    win.safety.apply(kind, data)
-    text = win.safety.banner()
-    win.alert_label.setText(text)
-    win.alert_label.setVisible(bool(text))
-    if kind == "error":
-        win.status.setText(f"Error: {win.safety.error}")

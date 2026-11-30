@@ -74,6 +74,22 @@ class Store:
         ]
         return self.db.executemany(sql, rows).rowcount
 
+    def import_verified(self, rows: list[Entry]) -> set[Key]:
+        """Keep existing approvals, including verified rows from a previous namespace."""
+        added: set[Key] = set()
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            for entry in rows:
+                key = entry.key
+                approved = self.db.execute(
+                    "SELECT 1 FROM entries WHERE src=? AND tgt=? AND text=? AND kind=? AND scope=? "
+                    "AND deleted=0 AND level='user_verified' LIMIT 1",
+                    (key.src, key.tgt, key.text, key.kind, key.scope),
+                ).fetchone()
+                if not approved and self._put_many([entry]):
+                    added.add(key)
+        return added
+
     def change(self, key: Key, replacement: Entry | None) -> None:
         """Remove eligible copies, including carried-over approvals, in one transaction."""
         with self.db:

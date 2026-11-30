@@ -14,10 +14,10 @@ MEM_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "memory_en.json"
 
 
 def run_all(sentences: list[str], fx: dict, model: str, cold_runs: int, warm_runs: int,
-            translate, unload=None) -> list[dict]:
+            translate, unload) -> list[dict]:
     rows: list[dict] = []
     for i in range(cold_runs):
-        rows += cold(translate, model, sentences[0], fx, i, *([unload] if unload else []))
+        rows += cold(translate, model, sentences[0], fx, i, unload)
     for run in range(warm_runs):
         rows += warm_run(translate, model, sentences, fx["heldout"], fx, run)
     adv, stored_a = adversarial(translate, model, fx)
