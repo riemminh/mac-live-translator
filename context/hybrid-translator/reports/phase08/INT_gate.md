@@ -24,9 +24,17 @@ Baseline reviewed at `d2a22e4`. Feature branch `refactor/hybrid-translator`, Nov
 
 ### Fresh setup and offline operation
 
-Fresh EnViT5 download/conversion was run with `HF_HOME` and `--model-dir` in an isolated folder using `uv run --locked --group setup python -m mac_live_translator.setup_model`. The pinned Whisper snapshot was downloaded to the same isolated cache using `--with-whisper`. The four EnViT5 digests were byte-identical to the trusted pre-converted copy. The existing default model installation was left in place. For the Phase 07 manifest, use the offline recovery command in README or rerun setup online.
+Fresh EnViT5 download/conversion was run with `HF_HOME` and `--model-dir` in an isolated folder using `uv run --locked --group setup python -m mac_live_translator.setup_model`. The pinned Whisper snapshot was downloaded to the same isolated cache using `--with-whisper`. The four EnViT5 digests were byte-identical to the trusted pre-converted copy.
 
-The audio replay processes were run under macOS `sandbox-exec` with the profile `(version 1) (allow default) (deny network*)` and `HF_HUB_OFFLINE=1`. Both used verified local models. The replay used a separate offline-recovered EnViT5 copy and the existing pinned Whisper cache.
+The existing default EnViT5 installation at `~/Library/Application Support/mac-live-translator/models/envit5-ct2-int8` was upgraded offline to the Phase 08 checksum manifest using:
+
+```bash
+uv run --locked python -m mac_live_translator.setup_model --from-converted "$HOME/Library/Application Support/mac-live-translator/models/envit5-ct2-int8"
+```
+
+All four required SHA-256 checksums verified (`Ready: .../envit5-ct2-int8`), and the previous installation was preserved at `~/Library/Application Support/mac-live-translator/models/envit5-ct2-int8.backup-t737zlf0/model`.
+
+The audio replay processes were run under macOS `sandbox-exec` with the profile `(version 1) (allow default) (deny network*)` and `HF_HUB_OFFLINE=1`. Both used verified local models.
 
 ## Hardware runs
 
@@ -35,9 +43,35 @@ M1 Pro (10 cores), 16 GiB, macOS 27.2.1, arm64 Python 3.12.12, AC power. Whisper
 ```bash
 python -m benchmarks.run_replay --wav benchmarks/fixtures/audio/meeting_01.wav --drain-s 4
 python -m benchmarks.run_replay --wav benchmarks/fixtures/audio/meeting_01.wav --passes 24 --pass-gap-s 0 --drain-s 4
+python -m benchmarks.replay_check benchmarks/out/replay_20261130_165126_a94ffbca.jsonl benchmarks/out/replay_20261130_165212_e4c22361.jsonl
 ```
 
-The fixture is about 35 seconds before appended silence. Short run delivers 38.84 s of PCM. The stability run repeats the fixture for about 15m32s. Each is one workload run. The soak includes repeated cache hits and concurrent development checks. It supports a stability check without establishing a latency comparison against prior phases.
+Both artifacts completed (`ended=True`, `errors=[]`, `dropped=0`, `worker_drops={"audio": 0, "translation": 0}`) and passed `replay_check` (with unfinished-artifact, `incomplete`/`skipped`, and per-pass final count validation):
 
-- Short raw artifact `benchmarks/out/replay_20261130_165126_a94ffbca.jsonl`
-- Stability raw artifact `benchmarks/out/replay_20261130_165212_e4c22361.jsonl`
+| Metric (timing boundary) | Unseen 1-pass (`replay_20261130_165126_a94ffbca.jsonl`) | Repeated-cache 24-pass soak (`replay_20261130_165212_e4c22361.jsonl`) |
+|---|---|---|
+| Duration / completion | `38.82 s` PCM feed, `43.40 s` total, `1` pass (`ended=True`) | `931.73 s` PCM feed (`15m31.7s`), `936.09 s` total (`15m36.1s`), `24` passes (`ended=True`) |
+| Whisper decode (`asr_latency.ms`) | P50 `191.6 ms`, P95 `224.7 ms`, max `371.2 ms` (`n=30`) | P50 `190.3 ms`, P95 `221.7 ms`, max `1255.2 ms` (`n=715`) |
+| EnViT5 (`engine_inference.seconds`) | P50 `131.5 ms`, P95 `177.0 ms`, max `201.9 ms` (`n=25`) | P50 `123.1 ms`, P95 `169.4 ms`, max `303.2 ms` (`n=399`) |
+| Engine calls by job type | `speculative=16`, `fragment=9` (`total=25`) | `speculative=390`, `fragment=9` (`total=399`) |
+| Speech-end (`at`) → First-VI (`first_token_received` / partial) | P50 `-2203.5 ms`, P95 `-1335.6 ms` (`n=8`; speculative emits before speech end) | P50 `-2287.7 ms`, P95 `-1229.1 ms` (`n=192`) |
+| Speech-end (`at`) → Final-VI (`final_vi`) | P50 `166.6 ms`, P95 `194.8 ms`, max `203.4 ms` (`n=8`) | P50 `0.7 ms`, P95 `1.6 ms`, max `205.1 ms` (`n=192`) |
+| Speech-end (`voiced_end`) → Final-VI (`final_vi`) | P50 `952.4 ms`, P95 `1209.7 ms` (`n=8`, includes VAD hangover) | P50 `1025.0 ms`, P95 `1066.5 ms` (`n=192`, includes VAD hangover) |
+| Cache hit rate | `0/33` (`0.0%`) lookups; `0/8` finals (`session_exact`) | `368/798` (`46.1%`) lookups; `184/192` (`95.8%`) finals (`session_exact`, passes 1–23) |
+| Peak RSS (**replay process only**, no Qt GUI) | `1086.28 MiB` | `1377.42 MiB` |
+| Max backlog (`audio` / `translation`) | `7` / `0` | `50` / `0` |
+| Missing / incomplete / cancelled / dropped | `0` / `0` / `0` / `0` (`8/8` EN & VI finals) | `0` / `0` / `0` / `0` (`192/192` EN & VI finals, `8/pass`) |
+
+- **Unseen vs. repeated-cache distinction**: The 1-pass run measures cold-session unseen input (`0%` cache hits, `166.6 ms` P50 `speech_end(at)→final_vi`). The 24-pass run is a repeated-cache stability soak (`95.8%` final cache hits across passes 1–23, `0.7 ms` P50 `speech_end(at)→final_vi`) and does not establish unseen-input latency speedup. Both are single runs (`n=1` workload run).
+- **RSS boundary**: Peak RSS above (`1086.28 MiB` and `1377.42 MiB`) is from `benchmarks/run_replay.py` (Whisper + EnViT5 without PySide6/Qt). Actual live PySide6 application RSS is **NOT RUN**.
+
+## Remaining NOT RUN / BLOCKED
+
+- **Live BlackHole 2ch capture & real Teams 1-1 meeting**: **NOT RUN** (requires interactive user audio routing and live call).
+- **Live PySide6 application RSS**: **NOT RUN** (only headless replay RSS was measured).
+- **Spoken Vietnamese playback (`--speak` / `--test-voice`)**: **BLOCKED** (no Vietnamese system voice installed on this Mac).
+- **Native Vietnamese review** of preloaded/template strings: **NOT RUN** (pending user/native review).
+
+## Rollback
+
+Revert the Phase 08 commit(s) on `refactor/hybrid-translator` (`git revert`), or open a worktree at `d2a22e4` and run `uv sync --locked`. Keep `~/Library/Application Support/mac-live-translator/memory.db` and `benchmarks/out/`. To restore the Phase 07 EnViT5 directory, use the preserved backup at `~/Library/Application Support/mac-live-translator/models/envit5-ct2-int8.backup-t737zlf0/model`.

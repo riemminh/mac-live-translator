@@ -43,7 +43,7 @@ def test_same_id_in_other_session_is_not_a_match():
 
 def test_second_pass_same_text_is_not_a_leak():
     meta = {"t": 0, "event": "meta", "data": {"pass_starts": [0.0, 50.0]}}
-    rows = [meta] + pair(1, 1) + pair(2, 51)
+    rows = [meta] + pair(1, 1) + pair(2, 51) + [ev("end", 60, errors=[], dropped=0, worker_drops={})]
     assert not analyze(rows)["leaks"] and ok(analyze(rows))
 
 
@@ -52,6 +52,8 @@ def test_main_exit_code(tmp_path):
     p.write_text("\n".join(json.dumps(r) for r in [ev("english_final", 1, id=1, text="Hi")]))
     assert load(str(p)) and main([str(p)]) == 1
     p.write_text("\n".join(json.dumps(r) for r in pair(1)))
+    assert main([str(p)]) == 1  # unfinished artifact (no end event)
+    p.write_text("\n".join(json.dumps(r) for r in pair(1) + [ev("end", 10, errors=[], dropped=0, worker_drops={})]))
     assert main([str(p)]) == 0
 
 

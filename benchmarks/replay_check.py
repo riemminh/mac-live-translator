@@ -39,13 +39,48 @@ def _leak(ratio: float, v: str, earlier: set) -> bool:
     return ratio > MAX_RATIO or bool(grams(v) & earlier)
 
 
-def analyze(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Return {segments, missing, duplicate, out_of_order, incomplete_events, leaks}."""
-    starts = next((r["data"].get("pass_starts") for r in rows if r.get("event") == "meta"
-                   and r.get("data", {}).get("pass_starts")), None) or [0.0]
+def _check_passes(
+    en_by_pass: dict[int, int],
+    vi_by_pass: dict[int, int],
+    expected_passes: int,
+    expected_per_pass: int | None,
+) -> list[str]:
+    errors: list[str] = []
+    target = expected_per_pass if expected_per_pass is not None else (en_by_pass.get(0, 0) if expected_passes > 1 else None)
+    for p in range(expected_passes):
+        en_c, vi_c = en_by_pass.get(p, 0), vi_by_pass.get(p, 0)
+        if en_c == 0:
+            errors.append(f"pass {p}: 0 EN finals")
+        elif target is not None and en_c != target:
+            errors.append(f"pass {p}: EN finals {en_c} != expected {target}")
+        if vi_c != en_c:
+            errors.append(f"pass {p}: VI finals {vi_c} != EN finals {en_c}")
+    extra = sorted(p for p in en_by_pass if p >= expected_passes)
+    if extra:
+        errors.append(f"unexpected passes {extra}")
+    return errors
+
+
+def analyze(rows: list[dict[str, Any]], expected_per_pass: int | None = None) -> dict[str, Any]:
+    """Return {segments, missing, duplicate, out_of_order, incomplete_events, leaks, ended, end_errors, pass_errors}."""
+    meta = next((r.get("data", {}) for r in rows if r.get("event") == "meta"), {})
+    starts = meta.get("pass_starts") or [0.0]
+    expected_passes = int(meta.get("passes") or len(starts) or 1)
     en, vi, bad = defaultdict(list), defaultdict(list), defaultdict(list)
+    ended = False
+    end_errors: list[str] = []
     for r in rows:
         d, name = r.get("data", {}), r.get("event", "")
+        if name == "end":
+            ended = True
+            if d.get("errors"):
+                end_errors.extend(str(e) for e in d["errors"])
+            if d.get("dropped", 0):
+                end_errors.append(f"dropped={d['dropped']}")
+            wd = d.get("worker_drops") or {}
+            if any(wd.values()):
+                end_errors.append(f"worker_drops={wd}")
+            continue
         if "id" not in d:
             continue
         key = (d.get("session", 0), d["id"])
@@ -55,13 +90,19 @@ def analyze(rows: list[dict[str, Any]]) -> dict[str, Any]:
             vi[key].append((r.get("t", 0.0), d.get("text") or "", d.get("revision")))
         elif name.startswith(INCOMPLETE):
             bad[key].append(name)
-    out: dict[str, Any] = {"segments": [], "missing": [], "duplicate": [], "out_of_order": [],
-                           "incomplete_events": sum(len(v) for v in bad.values()), "leaks": []}
+    out: dict[str, Any] = {
+        "segments": [], "missing": [], "duplicate": [], "out_of_order": [],
+        "incomplete_events": sum(len(v) for v in bad.values()), "leaks": [],
+        "ended": ended, "end_errors": end_errors, "pass_errors": [],
+    }
     first_vi: dict[tuple, dict] = {}
+    en_by_pass: dict[int, int] = defaultdict(int)
+    vi_by_pass: dict[int, int] = defaultdict(int)
     for key in sorted(en):
         t_en, text = en[key][0]
-        group = (key[0], _pass_of(t_en, starts))
-        label = {"session": key[0], "id": key[1], "pass": group[1]}
+        p = _pass_of(t_en, starts)
+        en_by_pass[p] += 1
+        label = {"session": key[0], "id": key[1], "pass": p}
         if len(en[key]) > 1 or len(vi[key]) > 1:
             out["duplicate"].append(label)
         finals = vi.get(key, [])
@@ -70,6 +111,7 @@ def analyze(rows: list[dict[str, Any]]) -> dict[str, Any]:
             reason = ("empty vi" if finals else "skipped/incomplete only" if bad.get(key) else "no vi final")
             out["missing"].append({**label, "reason": reason})
             continue
+        vi_by_pass[p] += 1
         t_vi, v, _rev = good[0]
         if t_vi < t_en:
             out["out_of_order"].append(label)
@@ -83,21 +125,35 @@ def analyze(rows: list[dict[str, Any]]) -> dict[str, Any]:
                                 "leak": _leak(ratio, s["vi"], earlier),
                                 "repeated_word": any(a == b for a, b in zip(words, words[1:]))})
     out["leaks"] = [(s["session"], s["id"]) for s in out["segments"] if s["leak"]]
+    out["pass_errors"] = _check_passes(en_by_pass, vi_by_pass, expected_passes, expected_per_pass)
     return out
 
 
 def ok(report: dict[str, Any]) -> bool:
-    return not (report["missing"] or report["duplicate"] or report["out_of_order"] or report["leaks"])
+    return (
+        report["ended"]
+        and not report["end_errors"]
+        and bool(report["segments"])
+        and not report["missing"]
+        and not report["duplicate"]
+        and not report["out_of_order"]
+        and not report["incomplete_events"]
+        and not report["leaks"]
+        and not report["pass_errors"]
+    )
 
 
-def main(paths: list[str]) -> int:
+def main(paths: list[str], expected_per_pass: int | None = None) -> int:
     code = 0
     for path in paths:
-        rep = analyze(load(path))
+        rep = analyze(load(path), expected_per_pass=expected_per_pass)
         print(path, "OK" if ok(rep) else "FAIL")
-        print(f"  EN finals={len(rep['segments']) + len(rep['missing'])} missing={len(rep['missing'])} "
-              f"duplicate={len(rep['duplicate'])} out_of_order={len(rep['out_of_order'])} "
-              f"incomplete/skipped events={rep['incomplete_events']} leaks={len(rep['leaks'])}")
+        print(f"  EN finals={len(rep['segments']) + len(rep['missing'])} ended={rep['ended']} "
+              f"missing={len(rep['missing'])} duplicate={len(rep['duplicate'])} "
+              f"out_of_order={len(rep['out_of_order'])} incomplete/skipped={rep['incomplete_events']} "
+              f"leaks={len(rep['leaks'])} pass_errors={len(rep['pass_errors'])}")
+        for err in rep["end_errors"] + rep["pass_errors"]:
+            print("  ERROR", err)
         for m in rep["missing"]:
             print("  MISSING", m)
         for name in ("duplicate", "out_of_order"):
