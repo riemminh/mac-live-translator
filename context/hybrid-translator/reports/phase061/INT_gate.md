@@ -47,11 +47,10 @@ Lệnh: `uv run --locked python -m benchmarks.run_replay --wav benchmarks/fixtur
 | file `.py` > 200 dòng (`git ls-files '*.py'`) | không có |
 Không sửa test nào.
 
-## 6. Dọn Ollama model
-Xem mục 7 (điền sau khi gate xanh và push).
-
-## 7. Cleanup `translategemma:4b`
-PENDING.
+## 6. Cleanup `translategemma:4b` (sau khi gate xanh và push `c2131d4`)
+- `ollama list` trước: chỉ có `translategemma:4b  c49d986b0764  3.3 GB  3 weeks ago` (không model khác). Tự bật `ollama serve` (pid 14980), tắt đúng tiến trình đó sau đó; `pgrep -l ollama` rỗng.
+- `ollama stop translategemma:4b` exit 0; `ollama rm translategemma:4b` exit 0 ("deleted").
+- `ollama list` sau: rỗng. Không model nào khác bị xóa; không đụng file ngoài Ollama store.
 
 ## Giới hạn
 EnViT5 dịch sai/lệch thuật ngữ IT (user chấp nhận, chưa có glossary); chưa có người bản ngữ duyệt; đường tải model mới NOT RUN; một lời gọi CT2 không hủy được nên Stop/cancel có thể chờ hết thời gian chạy của lời gọi đó (~vài trăm ms); `user_verified` mang sang giữa các engine; tên sự kiện `ollama_stats` giữ nguyên; replay n=1 PRELIMINARY.
