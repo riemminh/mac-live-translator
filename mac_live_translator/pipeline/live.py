@@ -16,6 +16,7 @@ from mac_live_translator.asr.whisper import ASR_RATE, prepare_whisper, transcrib
 from mac_live_translator.audio.devices import device_identity
 from mac_live_translator.audio.routing import check_route
 from mac_live_translator.config import Config
+from mac_live_translator.memory.engine import build_memory
 from mac_live_translator.pipeline.session import SessionEmitter
 from mac_live_translator.translation.ollama import check_ollama, translate
 from mac_live_translator.translation.scheduler import TranslationScheduler
@@ -52,6 +53,7 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
     errors: queue.Queue[Exception] = queue.Queue()
     dropped = {"audio": 0, "translation": 0}
     recent_final_en: deque[str] = deque(maxlen=2)
+    memory = build_memory(cfg, emit)
     seq = 0
 
     def capture(indata: np.ndarray, frames: int, timing: object, status: sd.CallbackFlags) -> None:
@@ -87,7 +89,7 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
         ),
         threading.Thread(
             target=guarded,
-            args=("translation", lambda: run_translation_worker(cfg, scheduler, emit, stop, dropped, recent_final_en)),
+            args=("translation", lambda: run_translation_worker(cfg, scheduler, emit, stop, dropped, recent_final_en, memory=memory)),
             daemon=True,
         ),
     ]
@@ -123,4 +125,6 @@ def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) 
             cv.notify_all()
         for worker in workers:
             worker.join(timeout=3)
+        if memory is not None:
+            memory.close()  # flushes the background writer (bounded wait)
 

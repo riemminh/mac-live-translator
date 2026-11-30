@@ -7,6 +7,7 @@ from collections import deque
 from typing import TYPE_CHECKING, Callable
 
 from mac_live_translator.asr.stability import tokens
+from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Segment
 from mac_live_translator.translation.policy import is_risky_boundary
@@ -32,6 +33,8 @@ def maybe_finalize(
     emit: Callable[[str, dict], None],
     reconciled_text: str | None = None,
     speech_pipe: object = None,
+    memory: TranslationMemory | None = None,
+    tier: str = "llm",
 ) -> None:
     """Finalize a completed segment and emit coverage and final Vietnamese subtitle events."""
     with scheduler.cv:
@@ -55,6 +58,13 @@ def maybe_finalize(
         is_fill = seg.is_filler
         if seg.final_english and not is_fill:
             recent_final_en.append(seg.final_english)
+        if reconciled_text is None:
+            tiers = {f.tier for f in seg.fragments}
+            tier = "llm" if "llm" in tiers else ("persistent_exact" if "persistent_exact" in tiers else "session_exact")
+        gens = {f.mem_gen for f in seg.fragments}
+        commit = memory is not None and tier == "llm" and not is_fill and covered == total and len(gens) == 1
+        context = seg.fragments[0].context
+        english = seg.final_english
 
     if result:
         trace(emit, seg, "final_vi")
@@ -73,4 +83,7 @@ def maybe_finalize(
             "first_token_latency": (first_received - seg.started) if first_received else None,
             "latency": time.monotonic() - seg.started,
             "is_filler": is_fill,
+            "tier": tier,
         })
+        if commit:  # valid completed final, exactly once (seg.finished guards duplicates)
+            memory.commit(english, result, context, "full", gens.pop())

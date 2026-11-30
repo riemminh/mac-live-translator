@@ -19,6 +19,8 @@ class Fragment:
     request_start_at: float = 0.0
     first_token_at: float = 0.0
     done_at: float = 0.0
+    tier: str = "llm"  # llm | session_exact | persistent_exact
+    mem_gen: int = 0  # memory generation when the job started (fence for commits)
     cancel: threading.Event = field(default_factory=threading.Event, repr=False)
 
 

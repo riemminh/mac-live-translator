@@ -7,6 +7,7 @@ from collections import deque
 from typing import Callable
 
 from mac_live_translator.config import Config
+from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.events import EVENT_ERROR
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.speculative_worker import execute_speculative_job
@@ -22,6 +23,7 @@ def run_translation_worker(
     dropped: dict[str, int],
     recent_final_en: deque[str],
     speech_pipe: object = None,
+    memory: TranslationMemory | None = None,
 ) -> None:
     """Consume translation jobs: live fragment > speculative preview > reconcile (only while idle)."""
     while not stop.is_set():
@@ -38,7 +40,7 @@ def run_translation_worker(
         try:
             if kind == "fragment":
                 seg, frag = payload
-                execute_fragment_job(cfg, scheduler, seg, frag, emit, stop, dropped, recent_final_en, speech_pipe)
+                execute_fragment_job(cfg, scheduler, seg, frag, emit, stop, dropped, recent_final_en, speech_pipe, memory)
             elif kind == "speculative":
                 try:
                     execute_speculative_job(cfg, scheduler, payload, emit, stop)
@@ -48,7 +50,7 @@ def run_translation_worker(
                             scheduler.active_speculative_cancel = None
             else:
                 seg, rec_text = payload
-                execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe)
+                execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe, memory)
         except FatalTranslationError:
             raise
         except Exception as exc:  # one bad job must not kill the session silently

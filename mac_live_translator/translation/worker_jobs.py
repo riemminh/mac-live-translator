@@ -8,6 +8,7 @@ from collections import deque
 from typing import Callable
 
 from mac_live_translator.config import Config
+from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.translation.cancel import CancelAny
 from mac_live_translator.translation.failure import fail_fragment
 from mac_live_translator.pipeline.metrics import trace
@@ -25,14 +26,16 @@ def execute_reconcile_job(
     emit: Callable[[str, dict], None],
     recent_final_en: deque[str],
     speech_pipe: object = None,
+    memory: TranslationMemory | None = None,
 ) -> None:
     """Retranslate full finalized English sentence to improve Vietnamese phrasing."""
     trace(emit, seg, "reconciliation_start")
+    hit = memory.lookup(rec_text, seg.fragments[0].context if seg.fragments else "", ("full",)) if memory else None
     try:
-        rec_result = translate(rec_text, cfg.translation_model)
+        rec_result = hit.vi if hit else translate(rec_text, cfg.translation_model)
     except Exception as exc:
         emit("translation_delayed", {"id": seg.id, "reason": f"reconciliation failed: {exc}"})
-        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe)
+        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory)
         return
     with scheduler.cv:
         if seg.finished:
@@ -41,7 +44,8 @@ def execute_reconcile_job(
         for f in seg.fragments:
             f.status = "done"
     trace(emit, seg, "reconciliation_done")
-    maybe_finalize(seg, scheduler, recent_final_en, emit, reconciled_text=rec_result, speech_pipe=speech_pipe)
+    maybe_finalize(seg, scheduler, recent_final_en, emit, reconciled_text=rec_result, speech_pipe=speech_pipe,
+                   memory=memory, tier=hit.tier if hit else "llm")
 
 
 def execute_fragment_job(
@@ -54,6 +58,7 @@ def execute_fragment_job(
     dropped: dict[str, int],
     recent_final_en: deque[str],
     speech_pipe: object = None,
+    memory: TranslationMemory | None = None,
 ) -> None:
     """Translate an incremental stable fragment and emit streaming partial updates."""
     now = time.monotonic()
@@ -63,6 +68,10 @@ def execute_fragment_job(
             return
         frag.dequeued_at = now
         frag.status = "translating"
+        frag.mem_gen = memory.generation if memory else 0
+    hit = memory.lookup(" ".join(frag.english), frag.context) if memory else None  # exact hit: no LLM call
+    if hit:
+        frag.tier = hit.tier
     trace(emit, seg, "dequeued", fragment_id=frag.id, wait=now - frag.queued_at)
 
     last_update = 0.0
@@ -104,7 +113,7 @@ def execute_fragment_job(
 
     req_start = time.monotonic()
     try:
-        result = translate_stream(
+        result = hit.vi if hit else translate_stream(
             " ".join(frag.english),
             cfg.translation_model,
             token,
@@ -142,6 +151,8 @@ def execute_fragment_job(
         frag.status = "done"
         preview = " ".join(item.vietnamese for item in seg.fragments if item.vietnamese)
         revision = seg.revision
+    if memory and not hit:
+        memory.commit(" ".join(frag.english), result, frag.context, "fragment", frag.mem_gen)
 
     trace(emit, seg, "translation_done", fragment_id=frag.id, request_duration=done_time - (frag.request_start_at or req_start))
     emit("vietnamese_partial", {
@@ -155,6 +166,7 @@ def execute_fragment_job(
         "latency": (seg.first_vi_token_received_at or done_time) - seg.started,
         "received_at": done_time,
         "is_filler": seg.is_filler,
+        "tier": frag.tier,
     })
 
     with scheduler.cv:
@@ -173,4 +185,4 @@ def execute_fragment_job(
                 trace(emit, seg, "reconciliation_queued", queue_size=len(scheduler.low_jobs))
                 scheduler.cv.notify()
     else:
-        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe)
+        maybe_finalize(seg, scheduler, recent_final_en, emit, speech_pipe=speech_pipe, memory=memory)

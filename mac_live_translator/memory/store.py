@@ -1,0 +1,75 @@
+"""SQLite persistence for translation memory. Used from ONE thread (the writer) only."""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+from pathlib import Path
+
+from mac_live_translator.memory.entry import RANK, Entry, Key
+
+SCHEMA_VERSION = 1
+_COLS = "src, tgt, text, kind, scope, policy, model"
+_RANK_SQL = "CASE {t}level WHEN 'user_verified' THEN 3 WHEN 'guard_checked' THEN 2 ELSE 1 END"
+
+
+class Store:
+    """Parameterized SQL only. Deletion is logical (deleted=1): rows stay in the file until it is removed."""
+
+    def __init__(self, path: str) -> None:
+        file = Path(path).expanduser()
+        file.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.db = sqlite3.connect(file)
+        os.chmod(file, 0o600)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        version = self.db.execute("PRAGMA user_version").fetchone()[0]
+        if version > SCHEMA_VERSION:
+            raise RuntimeError(f"memory database schema {version} is newer than supported {SCHEMA_VERSION}")
+        if version < 1:
+            self.db.execute(
+                "CREATE TABLE IF NOT EXISTS entries ("
+                "src TEXT, tgt TEXT, text TEXT, kind TEXT, scope TEXT, policy INTEGER, model TEXT, "
+                "vi TEXT NOT NULL, level TEXT NOT NULL, origin TEXT NOT NULL, updated REAL NOT NULL, "
+                "hits INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, "
+                f"PRIMARY KEY ({_COLS}))"
+            )
+            self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            self.db.commit()
+
+    def load(self, src: str, tgt: str, policy: int, model: str, limit: int) -> list[Entry]:
+        """Newest/most-used live entries for this model and policy, bounded by limit."""
+        rows = self.db.execute(
+            "SELECT text, kind, scope, vi, level, origin, updated, hits FROM entries "
+            "WHERE deleted = 0 AND src = ? AND tgt = ? AND policy = ? AND model = ? "
+            "ORDER BY hits DESC, updated DESC LIMIT ?",
+            (src, tgt, policy, model, limit),
+        ).fetchall()
+        return [Entry(Key(src, tgt, r[0], r[1], r[2], policy, model), r[3], r[4], r[5], r[6], r[7]) for r in rows]
+
+    def put_many(self, entries: list[Entry]) -> None:
+        """Upsert. A stored row is replaced only by a strictly higher level, or when it was deleted."""
+        rank = _RANK_SQL.format(t="entries.")
+        new_rank = _RANK_SQL.format(t="excluded.")
+        sql = (
+            f"INSERT INTO entries ({_COLS}, vi, level, origin, updated, hits, deleted) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0) "
+            f"ON CONFLICT({_COLS}) DO UPDATE SET vi=excluded.vi, level=excluded.level, "
+            "origin=excluded.origin, updated=excluded.updated, deleted=0 "
+            f"WHERE entries.deleted = 1 OR {new_rank} > {rank}"
+        )
+        rows = [
+            (k.src, k.tgt, k.text, k.kind, k.scope, k.policy, k.model, e.vi, e.level, e.origin, e.updated, e.hits)
+            for e in entries for k in (e.key,) if e.level in RANK
+        ]
+        with self.db:
+            self.db.executemany(sql, rows)
+
+    def clear(self) -> int:
+        """Logical delete of every entry. Returns the number of rows marked."""
+        with self.db:
+            return self.db.execute("UPDATE entries SET deleted = 1 WHERE deleted = 0").rowcount
+
+    def close(self) -> None:
+        self.db.close()
