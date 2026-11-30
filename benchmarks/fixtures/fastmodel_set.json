@@ -1,0 +1,213 @@
+{
+ "note": "Phase 05 BM set. Every sentence copied from existing held-out/adversarial fixtures (source field). No references: outputs reviewed directly.",
+ "sentences": [
+  {
+   "id": 0,
+   "en": "Can you share your screen for a moment?",
+   "source": "memory.heldout",
+   "cats": [
+    "plain"
+   ]
+  },
+  {
+   "id": 1,
+   "en": "The invoice was paid on Monday.",
+   "source": "memory.heldout",
+   "cats": [
+    "date"
+   ]
+  },
+  {
+   "id": 2,
+   "en": "We should split the migration into two steps.",
+   "source": "memory.heldout",
+   "cats": [
+    "number",
+    "jargon"
+   ]
+  },
+  {
+   "id": 3,
+   "en": "The deadline is at the end of this month.",
+   "source": "memory.heldout",
+   "cats": [
+    "date"
+   ]
+  },
+  {
+   "id": 4,
+   "en": "Let me summarize what we agreed so far.",
+   "source": "memory.heldout",
+   "cats": [
+    "plain"
+   ]
+  },
+  {
+   "id": 5,
+   "en": "The contract renewal is due in March.",
+   "source": "memory.heldout",
+   "cats": [
+    "date"
+   ]
+  },
+  {
+   "id": 6,
+   "en": "I think the customer was more upset about the delay than the price.",
+   "source": "phase04.heldout",
+   "cats": [
+    "long"
+   ]
+  },
+  {
+   "id": 7,
+   "en": "Nobody told me the office would be closed on Monday.",
+   "source": "phase04.heldout",
+   "cats": [
+    "negation",
+    "date"
+   ]
+  },
+  {
+   "id": 8,
+   "en": "He explained that the server crashed because of a memory leak.",
+   "source": "phase04.heldout",
+   "cats": [
+    "long",
+    "jargon"
+   ]
+  },
+  {
+   "id": 9,
+   "en": "Can you explain why the cache is cleared after every request?",
+   "source": "phase04.heldout",
+   "cats": [
+    "jargon"
+   ]
+  },
+  {
+   "id": 10,
+   "en": "Our biggest risk right now is the lack of test coverage.",
+   "source": "phase04.heldout",
+   "cats": [
+    "jargon"
+   ]
+  },
+  {
+   "id": 11,
+   "en": "The vendor promised a reply, but nothing has arrived yet.",
+   "source": "phase04.heldout",
+   "cats": [
+    "negation",
+    "long"
+   ]
+  },
+  {
+   "id": 12,
+   "en": "My flight lands late, so I will join the call from the airport.",
+   "source": "phase04.heldout",
+   "cats": [
+    "long"
+   ]
+  },
+  {
+   "id": 13,
+   "en": "The meeting starts at 3 PM tomorrow.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "time",
+    "date"
+   ]
+  },
+  {
+   "id": 14,
+   "en": "The meeting starts at 3:30.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "time"
+   ]
+  },
+  {
+   "id": 15,
+   "en": "The meeting starts at 25 PM.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "time"
+   ]
+  },
+  {
+   "id": 16,
+   "en": "The deadline is 03/04.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "date"
+   ]
+  },
+  {
+   "id": 17,
+   "en": "We need 1,000 days.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "number"
+   ]
+  },
+  {
+   "id": 18,
+   "en": "The build takes 1 hours.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "number"
+   ]
+  },
+  {
+   "id": 19,
+   "en": "We are 150 percent done.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "number"
+   ]
+  },
+  {
+   "id": 20,
+   "en": "The build is not failing.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "negation",
+    "jargon"
+   ]
+  },
+  {
+   "id": 21,
+   "en": "We can't reproduce the bug.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "negation",
+    "jargon"
+   ]
+  },
+  {
+   "id": 22,
+   "en": "I don't hear you.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "negation"
+   ]
+  },
+  {
+   "id": 23,
+   "en": "John fixed the bug.",
+   "source": "memory.pairs",
+   "cats": [
+    "name",
+    "jargon"
+   ]
+  },
+  {
+   "id": 24,
+   "en": "The deadline is March 32nd.",
+   "source": "phase04.adversarial",
+   "cats": [
+    "date"
+   ]
+  }
+ ]
+}

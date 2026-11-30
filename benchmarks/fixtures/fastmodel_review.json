@@ -1,0 +1,274 @@
+{
+ "scorer": "AI, not a native Vietnamese speaker; conservative; USER MUST REVIEW",
+ "rows": {
+  "0": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "address"
+   ],
+   "c_adq": 2,
+   "c_flu": 1,
+   "note": "CT2 guesses 'Cô' (female you); Gemma neutral 'Bạn'"
+  },
+  "1": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "check_quality 'tense lost' is a signal only"
+  },
+  "2": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term",
+    "hallucination"
+   ],
+   "c_adq": 0,
+   "c_flu": 0,
+   "note": "CT2 'chia sự chia' garbled; migration lost"
+  },
+  "3": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": ""
+  },
+  "4": {
+   "g_flags": [
+    "omission"
+   ],
+   "g_adq": 1,
+   "g_flu": 1,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "Gemma turned it into a list lead-in; CT2 better"
+  },
+  "5": {
+   "g_flags": [
+    "key_term"
+   ],
+   "g_adq": 1,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term",
+    "omission"
+   ],
+   "c_adq": 0,
+   "c_flu": 1,
+   "note": "renewal: Gemma=expire, CT2 dropped it"
+  },
+  "6": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term"
+   ],
+   "c_adq": 0,
+   "c_flu": 0,
+   "note": "CT2 'delay' -> 'chậm hơn' wrong meaning"
+  },
+  "7": {
+   "g_flags": [],
+   "g_adq": 1,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "Gemma 'I did not know' paraphrase; CT2 faithful"
+  },
+  "8": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term"
+   ],
+   "c_adq": 0,
+   "c_flu": 1,
+   "note": "CT2 'memory leak' -> 'ký ức bị xóa'"
+  },
+  "9": {
+   "g_flags": [
+    "hallucination"
+   ],
+   "g_adq": 1,
+   "g_flu": 0,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "Gemma output has duplicated text with quote/arrow artifact"
+  },
+  "10": {
+   "g_flags": [
+    "key_term"
+   ],
+   "g_adq": 1,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term"
+   ],
+   "c_adq": 1,
+   "c_flu": 1,
+   "note": "test coverage: both weak (flag for native review)"
+  },
+  "11": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 1,
+   "note": ""
+  },
+  "12": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "identical"
+  },
+  "13": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "time"
+   ],
+   "c_adq": 0,
+   "c_flu": 2,
+   "note": "CT2 PM -> sáng (AM)"
+  },
+  "14": {
+   "g_flags": [
+    "time"
+   ],
+   "g_adq": 1,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "Gemma invented PM (15:30) for '3:30'"
+  },
+  "15": {
+   "g_flags": [
+    "time"
+   ],
+   "g_adq": 0,
+   "g_flu": 2,
+   "c_flags": [
+    "time"
+   ],
+   "c_adq": 0,
+   "c_flu": 1,
+   "note": "impossible '25 PM': Gemma silently changed to 14:00; CT2 'PM'->sáng"
+  },
+  "16": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term"
+   ],
+   "c_adq": 1,
+   "c_flu": 1,
+   "note": "CT2 'deadline' -> 'Giới hạn'"
+  },
+  "17": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "check_quality number flag is a false positive on 1.000/1000"
+  },
+  "18": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term"
+   ],
+   "c_adq": 1,
+   "c_flu": 2,
+   "note": "CT2 'build' -> 'công việc xây dựng' (construction)"
+  },
+  "19": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": ""
+  },
+  "20": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term"
+   ],
+   "c_adq": 1,
+   "c_flu": 1,
+   "note": "negation kept by both"
+  },
+  "21": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "key_term",
+    "hallucination"
+   ],
+   "c_adq": 0,
+   "c_flu": 1,
+   "note": "CT2 'thoát khỏi con bọ' (escape the insect)"
+  },
+  "22": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [],
+   "c_adq": 2,
+   "c_flu": 2,
+   "note": "identical"
+  },
+  "23": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "name",
+    "omission"
+   ],
+   "c_adq": 0,
+   "c_flu": 1,
+   "note": "CT2 dropped John"
+  },
+  "24": {
+   "g_flags": [],
+   "g_adq": 2,
+   "g_flu": 2,
+   "c_flags": [
+    "date"
+   ],
+   "c_adq": 0,
+   "c_flu": 1,
+   "note": "CT2 'March 32nd' -> 'năm 32'"
+  }
+ }
+}
