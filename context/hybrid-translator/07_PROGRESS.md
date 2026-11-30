@@ -16,7 +16,7 @@ Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route
 | 04-pre | Preflight (7 sửa): env/persistence, delete-memory, revision fence, EventBuffer, Mini alert, routing, stitched cache | PASS theo unit/offscreen test; màn hình/audio Mac thật NOT RUN | `d91a62e`, `9e24713`, `d2be8c8`, `49d0934`, `reports/phase04/{PA_memory_preflight,PB_state_preflight,PC_widgets_preflight}.md`, bảng trong `INT_gate.md` mục 5 | chưa có review độc lập |
 | 04 | Typed templates + preloaded | PASS cho mục có bằng chứng (598 test, benchmark thật trên M1 Pro); tiếng Việt curated CHƯA được người bản ngữ duyệt (USER REVIEW REQUIRED); Mac meeting smoke NOT RUN | `d93bd81`, `edcc6d8`, `4d4622d`, commit 'phase04: integration, benchmark, gate, progress', `reports/phase04/{T1_templates,T2_preloaded,T3_integration,INT_gate}.md`, `benchmarks/out/phase04_20261130_151339_6acda7e1.jsonl` | chờ review độc lập và user duyệt |
 | 05 | Fast model qualification + pre-implementation fixes | Benchmarked: NO-GO (opus-mt-en-vi), no adapter; TranslateGemma vẫn mặc định. Pre-implementation fixes (FA, FB) xong, unit test; 751 test pass; Mac smoke NOT RUN | FB `5eba2bc`, FA `9059e02`, BM `ebd4d12`, `reports/phase05/{RS_candidate,FA_templates_fix,FB_wiring_fences,BM_fastmodel,INT_gate}.md` | integration owner; chờ review độc lập |
-| 06 | Streaming + fuzzy guard | NOT STARTED | — | — |
+| 06 | Streaming + fuzzy guard | Guard chất lượng + lifecycle + ngưỡng fragment 8: PASS theo test (799) và 1 replay preliminary (n=1); fuzzy SKIPPED; Mac meeting/15 phút NOT RUN | Q `aa76813`, M `cc8d804`, L `2953751`..`d9b09b1`, commit 'phase06: integration gate and progress', `reports/phase06/{Q_guards,M_baseline,L_lifecycle,INT_gate}.md` | chưa có review độc lập |
 | 07 | Optional semantic + Memory/Debug UI | NOT STARTED | — | — |
 | 08 | Cleanup + integration + final benchmark | NOT STARTED | — | — |
 
@@ -131,3 +131,17 @@ Allowed: NOT STARTED / IN PROGRESS / FAIL / BLOCKED-HARDWARE / BLOCKED / PASS / 
 - Rollback: xoá `benchmarks/run_fastmodel.py`, `benchmarks/fastmodel_*.py`, `benchmarks/ct2_worker.py`, `benchmarks/fixtures/fastmodel_*`, `tests/test_phase05_bench_core.py`. Không có thay đổi dependency production. FA/FB: `git revert` từng commit.
 - Gate status / reviewer: gate PASS cho mục có bằng chứng (`reports/phase05/INT_gate.md`); fast model NOT QUALIFIED; adapter NOT APPLICABLE; chờ review độc lập.
 - Next phase (only after gate accepted): Phase 06 only after independent review and user approval.
+
+## Phase 06 log — Streaming safety + fuzzy guard
+- Phase / HEAD before-after / date: Q `3eff070`->`aa76813`; M `cc8d804`; L `2953751`,`406e8fd`,`ab4166f`,`39646f0`,`d9b09b1`; INT: commit 'phase06: integration gate and progress' (`git log -1`); 2026-11-30. Đã push `origin/refactor/hybrid-translator` (không force).
+- Scope actually implemented: Q: guard chất lượng, final không hợp lệ hiện là incomplete, ghép fragment. L: bộ đếm (spec_*, asr_decode, events_dropped...), draft không phát gì sau Stop, draft cũ/final-first/giới hạn tuổi reconcile/không bỏ event, MIN_FRAGMENT_WORDS 4->8. Fuzzy: SKIPPED (chưa có đường tương đương an toàn; độ tương đồng đơn thuần không tái dùng bản dịch).
+- Decisions / deviations / why: giữ ngưỡng 8 sau replay: 0 câu thiếu bản dịch, lỗi ghép id 4/6/7 hết, latency P50 4.38->4.46 s (n=1, không quy riêng cho L3 vì Q guard cũng đổi giữa hai lần chạy).
+- Commands executed and exit status: `uv sync --locked` 0; compileall (danh sách AGENTS.md) 0; pytest 799 passed; `git diff --check` 0; không file .py > 200 dòng.
+- Unit/integration test count and failures: 799 passed, 0 failed.
+- Mac smoke check: NOT RUN (meeting thật, Qt UI thật, 15 phút).
+- Benchmark artifacts: `benchmarks/out/replay_20261130_155246_e3a5a2b4.jsonl` (mới) vs `replay_20261130_154135_eedc02d9.jsonl` (baseline), 35 s, n=1, PRELIMINARY. Final VI P50/max 4.46/5.50 s (baseline 4.38/5.39). Đo được: spec_completed 16, asr_decode 30, fragment request 9 (baseline 12). NOT MEASURED: spec_started/committed, thời lượng Whisper tổng, phương sai (n>=3).
+- Review findings P0/P1/P2 and resolution: chưa có review độc lập Phase 06.
+- Risks/blocked items: (1) id 3 vẫn lặp cụm "lỗi đăng nhập. lỗi mà..." (lỗi ghép còn 1/8). (2) Cờ incomplete báo "tense added/lost" cho id 1 và 8 dù bản dịch đúng (nghi báo sai, tiếng Việt không có thì). (3) Reconcile không hủy được, có thể chặn tới 45 s. (4) Whisper +68% khi Gemma chạy cùng chưa đo dài. (5) Thứ tự final-first giữa các segment. (6) Chưa có người bản ngữ duyệt tiếng Việt. (7) Q và L3 cùng có hiệu lực nên chưa tách được tác động.
+- Rollback: `git revert` từng commit L/Q; hoàn tác ngưỡng: đặt `MIN_FRAGMENT_WORDS` về 4 trong `segmentation.py`.
+- Gate status / reviewer: gate PASS cho mục có bằng chứng (`reports/phase06/INT_gate.md`); chờ review độc lập và user duyệt.
+- Next phase (only after gate accepted): Phase 07 only after independent review and user approval.
