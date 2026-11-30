@@ -147,3 +147,34 @@ def test_short_answers_are_translated_and_shown_as_final(monkeypatch, word, vi):
     run_job(sched, seg, frag, ev)
     final = ev.of("vietnamese_final")
     assert len(final) == 1 and final[0]["text"] == vi and final[0]["is_filler"] is False
+
+
+def test_failure_of_a_cancelled_fragment_does_not_skip_the_segment(monkeypatch):
+    sched = make_scheduler()
+    seg, frag = make_segment(sched, ["we", "ship"], final="we ship")
+    ev = Events()
+
+    def stream(text, model, on_token, cancel, **kw):
+        sched.invalidate_from(seg, ["we", "sail"], ev)  # fragment cancelled, then the closed stream raises
+        raise ConnectionError("stream closed")
+
+    stub_stream(monkeypatch, stream)
+    dropped = {"translation": 0}
+    run_job(sched, seg, frag, ev, dropped=dropped)
+    assert not seg.finished and not seg.cancelled and sched.failures == 0
+    assert "translation_skipped" not in ev.kinds() and dropped["translation"] == 1
+
+
+def test_cancelled_fragment_does_not_emit_a_partial(monkeypatch):
+    sched = make_scheduler()
+    seg, frag = make_segment(sched, ["we", "ship"], final="we ship")
+    ev = Events()
+
+    def stream(text, model, on_token, cancel, **kw):
+        frag.cancel.set()  # cancelled while still listed in seg.fragments
+        on_token("Chúng")
+        raise TranslationCancelled("cancelled")
+
+    stub_stream(monkeypatch, stream)
+    run_job(sched, seg, frag, ev)
+    assert ev.of("vietnamese_partial") == []

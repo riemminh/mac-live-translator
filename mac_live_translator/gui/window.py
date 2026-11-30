@@ -30,6 +30,7 @@ from mac_live_translator.knowledge.store import KnowledgeStore
 from mac_live_translator.meeting.context import MeetingContextStore
 from mac_live_translator.meeting.memory_store import CompactedMemoryStore
 from mac_live_translator.pipeline.live import run as run_pipeline
+from mac_live_translator.pipeline.queueing import put_making_room
 
 
 class Window(QMainWindow):
@@ -118,8 +119,7 @@ class Window(QMainWindow):
             self.events.put_nowait((kind, data))
         except queue.Full:
             if kind in {"stopped", "error"}:  # must reach the user: make room by dropping the oldest event
-                self.events.get_nowait()
-                self.events.put_nowait((kind, data))
+                put_making_room(self.events, (kind, data))
             elif kind not in TELEMETRY:
                 self.event_overflow.set()
                 self.stop_event.set()

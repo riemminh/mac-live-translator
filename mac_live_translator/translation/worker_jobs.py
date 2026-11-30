@@ -75,7 +75,7 @@ def execute_fragment_job(
         nonlocal last_update
         t_now = time.monotonic()
         with scheduler.cv:
-            if frag not in seg.fragments:
+            if frag not in seg.fragments or frag.cancel.is_set():
                 return
             first = seg.first_vi_token_received_at is None
             if first:
@@ -123,6 +123,11 @@ def execute_fragment_job(
         dropped["translation"] += 1
         return
     except Exception as exc:
+        with scheduler.cv:
+            stale = stop.is_set() or frag.cancel.is_set() or frag not in seg.fragments
+        if stale:  # a cancelled/stale fragment may fail while closing: that must not skip the live segment
+            dropped["translation"] += 1
+            return
         fail_fragment(scheduler, seg, frag, exc, emit, dropped)
         return
     done_time = time.monotonic()

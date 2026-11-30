@@ -71,3 +71,16 @@ def test_short_answers_are_not_filler():
     for word in ("Yes.", "No.", "Okay.", "Right.", "So", "Yeah", "Well,"):
         assert not is_filler([word]), word
     assert is_filler(["um"]) and is_filler(["Uh,"])
+
+
+def test_take_next_holds_reconcile_while_speaking():
+    sched = make_scheduler()
+    seg, _ = make_segment(sched, ["a"], final="a b")
+    sched.high_jobs.clear()
+    sched.low_jobs.append((seg, "hello there", time.monotonic()))
+    sched.active_speaking = True
+    with sched.cv:
+        assert sched.take_next(False) is None
+    sched.active_speaking = False
+    with sched.cv:
+        assert sched.take_next(False) == ("reconcile", (seg, "hello there"))
