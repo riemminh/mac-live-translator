@@ -1,0 +1,41 @@
+{
+  "note": "Held-out and adversarial inputs for run_memory. Synthetic. Held-out sentences are never stored before lookup. Short replies carry a context question (memory scopes them by context).",
+  "context": "Did you finish the review before the call?",
+  "other_context": "Should we ship the release tonight?",
+  "heldout": [
+    "The server restarted twice last night.",
+    "Please send me the updated budget tomorrow.",
+    "Our team will review the design on Friday.",
+    "I think the customer wants a shorter contract.",
+    "We should split the migration into two steps.",
+    "The new dashboard loads much faster now.",
+    "Can you share your screen for a moment?",
+    "Let's schedule another call next week.",
+    "The invoice was paid on Monday.",
+    "She will present the quarterly results.",
+    "We found a bug in the login page.",
+    "Could you explain how the pricing works?",
+    "The deadline is at the end of this month.",
+    "I will check with the legal team first.",
+    "Our main goal is to reduce support tickets.",
+    "The data is stored in a private database.",
+    "He asked for more time to test the build.",
+    "We have already updated the documentation.",
+    "The vendor will send a sample on Wednesday.",
+    "Let me summarize what we agreed so far.",
+    "Thanks for joining the meeting today.",
+    "The contract renewal is due in March."
+  ],
+  "pairs": [
+    ["I can do it.", "I can't do it."],
+    ["We need 15 days.", "We need 50 days."],
+    ["John fixed the bug.", "Peter fixed the bug."],
+    ["The meeting starts at 3 PM.", "The meeting starts at 3 AM."],
+    ["I will deploy it.", "I deployed it."],
+    ["You should approve it.", "You must approve it."],
+    ["We can", "We can't deploy today."],
+    ["Yes.", "No."],
+    ["Okay.", "Yes."]
+  ],
+  "same_text_other_context": ["Yes.", "No.", "That's fine."]
+}
