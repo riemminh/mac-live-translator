@@ -8,6 +8,7 @@ import platform
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,9 +29,18 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+MIN_N_P95 = 20  # P95 on fewer samples is just the max; report "insufficient n"
+MIN_N_P50 = 3
+
+
+def min_n(pct: float) -> int:
+    """Smallest sample size for which a percentile is reported."""
+    return MIN_N_P95 if pct >= 95 else MIN_N_P50
+
+
 def percentile(values: list[float], pct: float) -> float | None:
-    """Linear-interpolated percentile; None when there is no data (never 0)."""
-    if not values:
+    """Linear-interpolated percentile; None when n is too small (never 0)."""
+    if len(values) < min_n(pct):
         return None
     ordered = sorted(values)
     pos = (len(ordered) - 1) * pct / 100
@@ -38,21 +48,21 @@ def percentile(values: list[float], pct: float) -> float | None:
     return ordered[low] + (ordered[high] - ordered[low]) * (pos - low)
 
 
-def ollama_rss_mb() -> dict[str, float | None]:
-    """Memory of loaded Ollama models via local /api/ps (size, size_vram in MB).
+def loaded_model_mem_mb(models: list[dict] | None = None) -> dict[str, float | None]:
+    """Loaded Ollama model size from /api/ps (MB). This is NOT process RSS.
 
-    Values are None when unavailable (e.g. `ps` is blocked in a sandbox).
-    Process RSS is not sampled: report that as NOT MEASURED.
+    Values are None when /api/ps is unreachable. `models` can be injected for tests.
     """
-    try:
-        import requests
-        with requests.Session() as s:
-            s.trust_env = False
-            models = s.get("http://127.0.0.1:11434/api/ps", timeout=3).json().get("models", [])
-    except Exception:
-        return {"ollama_rss_mb": None, "ollama_vram_mb": None}
-    return {"ollama_rss_mb": round(sum(m.get("size", 0) for m in models) / 2**20, 1),
-            "ollama_vram_mb": round(sum(m.get("size_vram", 0) for m in models) / 2**20, 1)}
+    if models is None:
+        try:
+            import requests
+            with requests.Session() as s:
+                s.trust_env = False
+                models = s.get("http://127.0.0.1:11434/api/ps", timeout=3).json().get("models", [])
+        except Exception:
+            return {"loaded_model_mem_mb": None, "loaded_model_vram_mb": None}
+    return {"loaded_model_mem_mb": round(sum(m.get("size", 0) for m in models) / 2**20, 1),
+            "loaded_model_vram_mb": round(sum(m.get("size_vram", 0) for m in models) / 2**20, 1)}
 
 
 def system_snapshot() -> dict[str, object]:
@@ -72,8 +82,18 @@ def system_snapshot() -> dict[str, object]:
     }
 
 
+def new_run_id() -> str:
+    return uuid.uuid4().hex[:8]
+
+
+def out_path(prefix: str, run_id: str) -> Path:
+    """Unique output name: timestamp + run id."""
+    return OUT_DIR / f"{prefix}_{time.strftime('%Y%m%d_%H%M%S')}_{run_id}.jsonl"
+
+
 def write_jsonl(path: Path, rows: list[dict]) -> None:
+    """Write rows; refuses to overwrite an existing file (mode "x")."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as fh:
+    with path.open("x", encoding="utf-8") as fh:
         for row in rows:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")

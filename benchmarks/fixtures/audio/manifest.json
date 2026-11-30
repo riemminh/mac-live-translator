@@ -1,0 +1,17 @@
+{
+  "files": [
+    {
+      "file": "meeting_01.wav",
+      "text": "Good morning, thanks for joining the call today.\nI want to walk through the plan for the next release.\nThe first task is to fix the login bug that customers reported last week.\nAfter that, we will update the documentation and share it with the team.\nDo you have any questions about the schedule?\nLet us review the budget before we make a final decision.\nI think we can finish the testing by the end of Friday.\nThank you, that is all I had for today.",
+      "duration_s": 34.82,
+      "sha256": "7900a378af7008d635556ebac579e77db33199fcaf3aea2449c58c2159294f32",
+      "format": {
+        "rate": 16000,
+        "channels": 1,
+        "bits": 16
+      },
+      "generator_command": "cd benchmarks/fixtures/audio && ./generate.sh  # say -v Samantha -f <sentences.txt + [[slnc 1200]]> ; afconvert -f WAVE -d LEI16@16000 -c 1",
+      "rights": "self-generated, no third-party rights"
+    }
+  ]
+}

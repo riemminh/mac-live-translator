@@ -1,0 +1,8 @@
+Good morning, thanks for joining the call today.
+I want to walk through the plan for the next release.
+The first task is to fix the login bug that customers reported last week.
+After that, we will update the documentation and share it with the team.
+Do you have any questions about the schedule?
+Let us review the budget before we make a final decision.
+I think we can finish the testing by the end of Friday.
+Thank you, that is all I had for today.

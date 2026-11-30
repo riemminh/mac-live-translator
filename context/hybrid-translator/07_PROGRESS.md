@@ -1,6 +1,6 @@
 # Progress tracker — cập nhật mỗi phase
 
-Baseline tham chiếu: `fcf33102a6878f55739e6f90eb31e4db97766f6d`. Current HEAD: chưa xác nhận local. Feature branch: chưa tạo bởi bộ context. Tất cả status bên dưới là **NOT STARTED**, chưa có test/benchmark thực tế.
+Baseline tham chiếu: `fcf33102a6878f55739e6f90eb31e4db97766f6d`. Current HEAD: `ca42764` lúc bắt đầu Phase 02 Step 1 (xem `git rev-parse HEAD`). Feature branch: `refactor/hybrid-translator`. Phase 01 vẫn **BLOCKED-HARDWARE**; Phase 02+ NOT STARTED. Chưa chạy (Phase 01): 15 phút replay/soak, CPU/GPU/RSS, kiểm tra route BlackHole→Multi-Output thật, UI smoke. Đã chạy ở Step 1: text baseline cold n=5, 1 smoke replay 35 s (xem `reports/phase02/S1_close_gaps.md`).
 
 | Phase | Scope | Status | Evidence / commit | Review |
 |---|---|---|---|---|

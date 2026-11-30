@@ -32,3 +32,6 @@ ENV/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Benchmark audio fixtures (self-generated, committed)
+!benchmarks/fixtures/audio/*.wav

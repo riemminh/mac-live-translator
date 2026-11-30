@@ -1,41 +1,43 @@
 # Instructions for Codex & Copilot Development
 
-## Current Phase: Hybrid Translation & Claude Meeting Copilot
+## Goal: Local Hybrid Translator
 
-The project integrates an on-demand, privacy-preserving **Meeting Copilot** alongside the local live translation pipeline:
+English → Vietnamese live translation, **local-only**, for 1-1 meetings on macOS Apple Silicon (M1 Pro 16 GB).
 
-1. **Local Live Translation Pipeline (Independent & Autonomous)**:
-   - Captures system audio via BlackHole 2ch + Multi-Output Device.
-   - Whisper Small.en (local MLX) + TranslateGemma 4B (local Ollama).
-   - Low-latency Meeting Follow mode with prioritized streaming and selective reconciliation.
-   - 100% offline-capable; never requires cloud APIs or internet during translation.
+- Pipeline: BlackHole 2ch capture → MLX Whisper (local) → local translation (Ollama `translategemma:4b`).
+- UI direction: Focus UI for 1-1 meetings. Correctness before latency.
+- Later phases add exact memory, typed templates and fuzzy matching (guarded). Details per phase: `context/hybrid-translator/` (start at `00_START_HERE.md`; progress in `07_PROGRESS.md`).
+- Work happens phase by phase. Do not start a phase before the user approves the previous one.
+- The Meeting Copilot (`mac_live_translator/copilot`, `context_service`, `knowledge`, `meeting`, legacy CLI) is legacy. It is kept until Phase 08 cleanup. Do not extend it.
 
-2. **Meeting Copilot (On-Demand Cloud Assistant)**:
-   - In-memory `MeetingContextStore` capturing finalized English segments.
-   - Local in-memory `KnowledgeStore` (SQLite FTS5) indexing user-selected Markdown and TXT documentation.
-   - Remote `ClaudeClient` (Claude Haiku 5.5 via official `anthropic` SDK) invoked **strictly on explicit user action**.
-   - Generates suggested English replies (1–3 short spoken sentences), Vietnamese translation, and matched source citations.
-   - Strict privacy opt-in: checkbox is unchecked by default; transcripts and docs are never persisted to disk.
-
-## Architectural & Coding Rules
+## Rules
 
 - **Simple → Correct → Maintainable → Optimize when needed.**
-- **File Size Constraint**: Each handwritten Python file must not exceed **200 physical lines** (see `SPEC_02_REFACTOR_MAX_200_LINES.md`). Split by single responsibility when approaching limits.
-- **Entrypoints**:
-  - `ui.py`: PySide6 bilingual desktop application (Live Translation + Meeting Copilot).
-  - `main.py`: Shared audio/model helpers, device diagnostics, and optional legacy CLI tools.
-- **Python Runtime**: Strictly Python 3.12 (`requires-python = ">=3.12,<3.13"`). Managed via `uv` with `uv.lock`.
-- **Minimal Abstractions**: Readable Python, explicit type annotations, dataclasses, minimal inheritance. Preserve existing working logic where reasonable.
-- **Privacy & Safety Invariants**:
-  - Cloud opt-in checkbox defaults to `False`. Presence of an API key must never auto-enable cloud transmission.
-  - Transcripts and indexed documents reside strictly in in-memory structures and are cleared on session reset.
-  - Citations must be matched against retrieved IDs; do not claim semantic verification.
-- **No unit tests unless explicitly requested**: Include clear manual smoke-check instructions.
-- **Verification**: Run `uv run --locked python -m compileall -q .` and `git diff --check` before completing tasks. Never assert hardware runs were tested unless actually executed on macOS.
+- Each handwritten Python file must stay **≤ 200 physical lines**. Split by single responsibility.
+- Python 3.12 only (`requires-python = ">=3.12,<3.13"`), managed with `uv` and `uv.lock`.
+- Readable Python, explicit type annotations, dataclasses, minimal inheritance.
+- Entrypoints: `ui.py` (PySide6 app), `main.py` (audio/model helpers, `--list-devices`).
+- **Privacy**: no transcript or audio written to disk by default. The translation app never calls a cloud API. Benchmark raw output stays in git-ignored `benchmarks/out/` and is never deleted.
+- **Metrics**: never fake or estimate. Anything not run is recorded as NOT RUN / BLOCKED with the reason.
+- **Tests**: unit tests (pytest) are required for new functionality and the benchmark runner. Tests must not need Ollama, Whisper or audio hardware (stub them).
+- Do not claim hardware runs unless actually executed on macOS.
 
-## Historical Note (Legacy MVP Scope)
-*The initial MVP phase prohibited meeting memory and cloud APIs to focus on core audio routing and latency benchmarks. That milestone has been completed. Legacy CLI/TTS documents have been moved to `docs/legacy/`.*
+## Verification (run before finishing)
 
-## Reporting Format
+```bash
+uv sync --locked
+uv run --locked python -m compileall -q mac_live_translator benchmarks tests ui.py main.py \
+  claude_client.py knowledge_store.py live_pipeline.py meeting_assistant.py meeting_context.py
+uv run --locked python -m pytest -q
+git diff --check
+```
 
-Provide: **what changed**, **files modified**, **how to run on Mac**, **what was and was not verified**, **known limitations**, **next step**.
+Do not run `compileall .`: it walks `.venv` and fails on PySide6 templates.
+
+## Git
+
+Work on the feature branch (`refactor/hybrid-translator`). Never commit to `main`. Stage files by name.
+
+## Reporting format
+
+**what changed**, **files modified**, **how to run on Mac**, **what was / was not verified**, **known limitations**, **next step**.
