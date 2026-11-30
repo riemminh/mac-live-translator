@@ -54,3 +54,4 @@ With `mac_live_translator/` stashed to 8212794: 24 of 28 fail (4 negative cases 
 - A version bump also hides user_verified rows of the old namespace (by design; they stay on disk).
 - Hit rate counts finals, not LLM request attempts (fragments); `llm_calls` = finals sourced by llm.
 - Real Qt run, Ollama, hardware: not run.
+Commit: 4d4622d
