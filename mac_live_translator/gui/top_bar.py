@@ -1,128 +1,75 @@
-"""Top control bar for audio device routing, session controls, and latency indicators."""
+"""Focus header: title, status dot + text, Start/Stop, Mini, Pin, Settings."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from mac_live_translator.audio.devices import devices
+from mac_live_translator.gui.theme import PHASE_COLORS
 
-if TYPE_CHECKING:
-    from mac_live_translator.gui.window import Window
+PHASE_TEXT = {
+    "idle": "Chưa chạy · Idle", "loading": "Đang tải mô hình · Loading", "listening": "Đang nghe · Listening",
+    "stopping": "Đang dừng · Stopping", "stopped": "Đã dừng · Stopped", "error": "Lỗi · Error",
+}
 
 
-def create_top_bar(window: Window) -> QWidget:
-    """Build the compact top persistent control bar matching the native macOS mockup."""
-    bar = QFrame()
-    bar.setProperty("class", "cardFrame")
-    bar.setStyleSheet("QFrame.cardFrame { background-color: #1e1a27; border: 1px solid #352e44; border-radius: 10px; }")
-    layout = QHBoxLayout(bar)
-    layout.setContentsMargins(12, 8, 12, 8)
-    layout.setSpacing(10)
+class HeaderBar(QWidget):
+    start_clicked = Signal()
+    stop_clicked = Signal()
+    mini_clicked = Signal()
+    pin_toggled = Signal(bool)
+    settings_clicked = Signal()
 
-    # Audio Waveform Icon indicator
-    wave_lbl = QLabel("🎙️")
-    wave_lbl.setStyleSheet("font-size: 18px;")
-    layout.addWidget(wave_lbl)
+    def __init__(self) -> None:
+        super().__init__()
+        self.phase = "idle"
+        title = QLabel("Mac Live Translator")
+        title.setObjectName("title")
+        self.mini_btn, self.pin_btn, self.settings_btn = QPushButton("Mini"), QPushButton("Pin"), QPushButton("⚙")
+        self.pin_btn.setCheckable(True)
+        self.settings_btn.setAccessibleName("Settings")
+        self.mini_btn.clicked.connect(self.mini_clicked)
+        self.pin_btn.toggled.connect(self.pin_toggled)
+        self.settings_btn.clicked.connect(self.settings_clicked)
+        top = QHBoxLayout()
+        top.addWidget(title, 1)
+        for b in (self.mini_btn, self.pin_btn, self.settings_btn):
+            top.addWidget(b)
+        self.dot, self.status = QLabel("●"), QLabel()
+        self.status.setWordWrap(True)
+        self.start_btn, self.stop_btn = QPushButton("▶ Start"), QPushButton("■ Stop")
+        self.start_btn.setObjectName("startBtn")
+        self.stop_btn.setObjectName("stopBtn")
+        self.start_btn.clicked.connect(self.start_clicked)
+        self.stop_btn.clicked.connect(self.stop_clicked)
+        row = QHBoxLayout()
+        row.addWidget(self.dot)
+        row.addWidget(self.status, 1)
+        row.addWidget(self.start_btn)
+        row.addWidget(self.stop_btn)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
+        lay.addLayout(top)
+        lay.addLayout(row)
+        self.set_phase("idle")
 
-    # Capture Device
-    cap_box = QVBoxLayout()
-    cap_box.setSpacing(2)
-    cap_lbl = QLabel("Thiết bị thu (Capture)")
-    cap_lbl.setProperty("class", "fieldLabel")
-    cap_box.addWidget(cap_lbl)
-    window.input = QComboBox()
-    window.input.setMinimumWidth(180)
-    cap_box.addWidget(window.input)
-    layout.addLayout(cap_box)
+    def set_phase(self, phase: str, detail: str = "") -> None:
+        """Show the phase as colour dot and text. Start is enabled only when idle, stopped or error."""
+        self.phase = phase
+        if not detail and self._blocked and phase in ("idle", "stopped"):
+            detail = self._reason
+        text = PHASE_TEXT[phase] + (f" — {detail}" if detail else "")
+        self.status.setText(text)
+        self.status.setToolTip(text)
+        self.dot.setStyleSheet(f"color: {PHASE_COLORS[phase]}; font-size: 14px;")
+        self.stop_btn.setEnabled(phase in ("loading", "listening"))
+        self.start_btn.setEnabled(phase in ("idle", "stopped", "error") and not self._blocked)
 
-    # Headphone Output Device
-    head_box = QVBoxLayout()
-    head_box.setSpacing(2)
-    head_lbl = QLabel("Tai nghe (Headphones)")
-    head_lbl.setProperty("class", "fieldLabel")
-    head_box.addWidget(head_lbl)
-    window.output = QComboBox()
-    window.output.setMinimumWidth(180)
-    head_box.addWidget(window.output)
-    layout.addLayout(head_box)
+    _blocked, _reason = False, ""
 
-    # Populate devices safely
-    for i, dev in enumerate(devices()):
-        if dev["max_input_channels"] and "blackhole 2ch" in dev["name"].casefold():
-            window.input.addItem(f"{i}: {dev['name']}", i)
-        if dev["max_output_channels"] and not any(
-            x in dev["name"].casefold()
-            for x in ("blackhole", "multi-output", "aggregate", "loopback")
-        ):
-            window.output.addItem(f"{i}: {dev['name']}", i)
-
-    # Start and Stop Buttons
-    window.start_button = QPushButton("▶ Bắt đầu (Start)")
-    window.start_button.setObjectName("startBtn")
-    window.start_button.setCursor(Qt.CursorShape.PointingHandCursor)
-    window.start_button.clicked.connect(window.start)
-    layout.addWidget(window.start_button)
-
-    window.stop_button = QPushButton("⏹ Dừng (Stop)")
-    window.stop_button.setObjectName("stopBtn")
-    window.stop_button.setCursor(Qt.CursorShape.PointingHandCursor)
-    window.stop_button.setEnabled(False)
-    window.stop_button.clicked.connect(window.stop)
-    layout.addWidget(window.stop_button)
-
-    # Always On Top Switch
-    top_box = QVBoxLayout()
-    top_box.setSpacing(2)
-    window.top_check = QCheckBox("Luôn nổi trên cùng\nAlways on top")
-    window.top_check.setStyleSheet("font-size: 11px; color: #cbd5e1;")
-    window.top_check.toggled.connect(window.toggle_top)
-    top_box.addWidget(window.top_check)
-    layout.addLayout(top_box)
-
-    layout.addStretch()
-
-    # Pipeline errors and degradation (error / skipped / delayed / health); hidden while all is well
-    window.alert_label = QLabel("")
-    window.alert_label.setWordWrap(True)
-    window.alert_label.setMaximumWidth(380)
-    window.alert_label.setStyleSheet(
-        "background-color: #3b1219; border: 1px solid #991b1b; border-radius: 6px; "
-        "color: #fca5a5; font-size: 11px; font-weight: 600; padding: 4px 10px;"
-    )
-    window.alert_label.setVisible(False)
-    layout.addWidget(window.alert_label)
-
-    # Cloud AI Status Badge
-    window.ai_status_pill = QLabel("🟢 AI sẵn sàng\nClaude (Cloud)")
-    window.ai_status_pill.setStyleSheet(
-        "background-color: #143525; border: 1px solid #166534; border-radius: 6px; "
-        "color: #4ade80; font-size: 11px; font-weight: 600; padding: 4px 10px;"
-    )
-    layout.addWidget(window.ai_status_pill)
-
-    # Latency Metric Pill
-    window.latency_pill = QLabel("⚡ Độ trễ: —")
-    window.latency_pill.setStyleSheet(
-        "background-color: #2a2015; border: 1px solid #78350f; border-radius: 6px; "
-        "color: #fbbf24; font-size: 11px; font-weight: 600; padding: 4px 10px;"
-    )
-    layout.addWidget(window.latency_pill)
-
-    # Hidden status label for pipeline messages
-    window.status = QLabel("Stopped")
-    window.status.setVisible(False)
-    layout.addWidget(window.status)
-
-    return bar
-
+    def set_start_blocked(self, blocked: bool, reason: str = "") -> None:
+        """Disable Start while settings are invalid; the reason is shown as tooltip and in the status line."""
+        self._blocked, self._reason = blocked, reason
+        self.start_btn.setToolTip(reason if blocked else "")
+        self.set_phase(self.phase)

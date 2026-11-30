@@ -1,4 +1,4 @@
-"""Desktop GUI launcher for Live Meeting Follow translation and Claude Meeting Copilot."""
+"""Desktop launcher: Focus UI for local English -> Vietnamese live translation."""
 
 from __future__ import annotations
 

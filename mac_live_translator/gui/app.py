@@ -3,19 +3,19 @@
 from __future__ import annotations
 
 import sys
+
 from PySide6.QtWidgets import QApplication
 
-from mac_live_translator.gui.window import Window
+from mac_live_translator.gui.main_window import MainWindow
 
 
 def main() -> None:
-    """Initialize and run the PySide6 bilingual desktop application."""
+    """Run the Focus UI (local-only live translation)."""
     app = QApplication(sys.argv)
-    window = Window()
+    window = MainWindow()
     window.show()
     sys.exit(app.exec())
 
 
 if __name__ == "__main__":
     main()
-
