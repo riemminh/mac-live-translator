@@ -1,0 +1,438 @@
+{
+ "schema_version": 1,
+ "template_set_version": "1.0.0",
+ "templates": {
+  "meeting_start": {
+   "examples": [
+    {
+     "en": "The meeting starts at 3 PM.",
+     "vi": "Cuộc họp bắt đầu lúc 3 PM."
+    },
+    {
+     "en": "The meeting starts at 15:00 UTC.",
+     "vi": "Cuộc họp bắt đầu lúc 15:00 UTC."
+    }
+   ],
+   "counter_examples": [
+    "The meeting starts at 3 PM!",
+    "The meeting really starts at 3 PM.",
+    "The meeting starts at 3 PM. Thanks.",
+    "The meeting starts at 3:30.",
+    "The meeting started at 3 PM.",
+    "They meeting starts at 3 PM.",
+    "The meeting will start at 3 PM.",
+    "The meeting starts at 3 AM and 4 PM."
+   ]
+  },
+  "meeting_start_neg": {
+   "examples": [
+    {
+     "en": "The meeting doesn't start at 3 PM.",
+     "vi": "Cuộc họp không bắt đầu lúc 3 PM."
+    },
+    {
+     "en": "The meeting doesn't start at 15:00 UTC.",
+     "vi": "Cuộc họp không bắt đầu lúc 15:00 UTC."
+    }
+   ],
+   "counter_examples": [
+    "The meeting doesn't start at 3 PM!",
+    "The meeting really doesn't start at 3 PM.",
+    "The meeting doesn't start at 3 PM. Thanks.",
+    "The meeting doesn't start at 3:30."
+   ]
+  },
+  "meeting_start_q": {
+   "examples": [
+    {
+     "en": "Does the meeting start at 3 PM?",
+     "vi": "Cuộc họp có bắt đầu lúc 3 PM không?"
+    },
+    {
+     "en": "Does the meeting start at 15:00 UTC?",
+     "vi": "Cuộc họp có bắt đầu lúc 15:00 UTC không?"
+    }
+   ],
+   "counter_examples": [
+    "Does the meeting start at 3 PM.",
+    "Does the really meeting start at 3 PM?",
+    "Does the meeting start at 3 PM? Thanks.",
+    "Does the meeting start at 3:30?"
+   ]
+  },
+  "meeting_end": {
+   "examples": [
+    {
+     "en": "The meeting ends at 3 PM.",
+     "vi": "Cuộc họp kết thúc lúc 3 PM."
+    },
+    {
+     "en": "The meeting ends at 15:00 UTC.",
+     "vi": "Cuộc họp kết thúc lúc 15:00 UTC."
+    }
+   ],
+   "counter_examples": [
+    "The meeting ends at 3 PM!",
+    "The meeting really ends at 3 PM.",
+    "The meeting ends at 3 PM. Thanks.",
+    "The meeting ends at 3:30."
+   ]
+  },
+  "deadline": {
+   "examples": [
+    {
+     "en": "The deadline is March 5th.",
+     "vi": "Hạn chót là March 5th."
+    },
+    {
+     "en": "The deadline is Sunday.",
+     "vi": "Hạn chót là Sunday."
+    }
+   ],
+   "counter_examples": [
+    "The deadline is March 5th!",
+    "The deadline really is March 5th.",
+    "The deadline is March 5th. Thanks.",
+    "The deadline is 03/04.",
+    "The deadline is not March 5th.",
+    "The deadline is 5/3."
+   ]
+  },
+  "deadline_neg": {
+   "examples": [
+    {
+     "en": "The deadline is not March 5th.",
+     "vi": "Hạn chót không phải là March 5th."
+    },
+    {
+     "en": "The deadline is not Sunday.",
+     "vi": "Hạn chót không phải là Sunday."
+    }
+   ],
+   "counter_examples": [
+    "The deadline is not March 5th!",
+    "The deadline really is not March 5th.",
+    "The deadline is not March 5th. Thanks.",
+    "The deadline is not 03/04."
+   ]
+  },
+  "deadline_q": {
+   "examples": [
+    {
+     "en": "Is the deadline March 5th?",
+     "vi": "Hạn chót là March 5th phải không?"
+    },
+    {
+     "en": "Is the deadline Sunday?",
+     "vi": "Hạn chót là Sunday phải không?"
+    }
+   ],
+   "counter_examples": [
+    "Is the deadline March 5th.",
+    "Is the really deadline March 5th?",
+    "Is the deadline March 5th? Thanks.",
+    "Is the deadline 03/04?"
+   ]
+  },
+  "need": {
+   "examples": [
+    {
+     "en": "We need 15 days.",
+     "vi": "Chúng ta cần 15 ngày."
+    },
+    {
+     "en": "We need five GB.",
+     "vi": "Chúng ta cần 5 GB."
+    }
+   ],
+   "counter_examples": [
+    "We need 15 days!",
+    "We need really 15 days.",
+    "We need 15 days. Thanks.",
+    "We need 1,000 days.",
+    "We don't need 15 days.",
+    "You need 15 days.",
+    "We must need 15 days.",
+    "We need 1 days."
+   ]
+  },
+  "need_neg": {
+   "examples": [
+    {
+     "en": "We don't need 15 days.",
+     "vi": "Chúng ta không cần 15 ngày."
+    },
+    {
+     "en": "We don't need five GB.",
+     "vi": "Chúng ta không cần 5 GB."
+    }
+   ],
+   "counter_examples": [
+    "We don't need 15 days!",
+    "We don't really need 15 days.",
+    "We don't need 15 days. Thanks.",
+    "We don't need 1,000 days.",
+    "We need 15 days.",
+    "We never need 15 days.",
+    "They don't need 15 days."
+   ]
+  },
+  "need_q": {
+   "examples": [
+    {
+     "en": "Do we need 15 days?",
+     "vi": "Chúng ta có cần 15 ngày không?"
+    },
+    {
+     "en": "Do we need five GB?",
+     "vi": "Chúng ta có cần 5 GB không?"
+    }
+   ],
+   "counter_examples": [
+    "Do we need 15 days.",
+    "Do we really need 15 days?",
+    "Do we need 15 days? Thanks.",
+    "Do we need 1,000 days?"
+   ]
+  },
+  "take": {
+   "examples": [
+    {
+     "en": "It will take 15 hours.",
+     "vi": "Sẽ mất 15 giờ."
+    },
+    {
+     "en": "It will take five minutes.",
+     "vi": "Sẽ mất 5 phút."
+    }
+   ],
+   "counter_examples": [
+    "It will take 15 hours!",
+    "It will really take 15 hours.",
+    "It will take 15 hours. Thanks.",
+    "It will take 1,000 hours.",
+    "It took 5 days.",
+    "It will take 1 days.",
+    "It will take 2 day."
+   ]
+  },
+  "take_neg": {
+   "examples": [
+    {
+     "en": "It will not take 15 hours.",
+     "vi": "Sẽ không mất 15 giờ."
+    },
+    {
+     "en": "It will not take five minutes.",
+     "vi": "Sẽ không mất 5 phút."
+    }
+   ],
+   "counter_examples": [
+    "It will not take 15 hours!",
+    "It will really not take 15 hours.",
+    "It will not take 15 hours. Thanks.",
+    "It will not take 1,000 hours."
+   ]
+  },
+  "take_q": {
+   "examples": [
+    {
+     "en": "Will it take 15 hours?",
+     "vi": "Sẽ mất 15 giờ phải không?"
+    },
+    {
+     "en": "Will it take five minutes?",
+     "vi": "Sẽ mất 5 phút phải không?"
+    }
+   ],
+   "counter_examples": [
+    "Will it take 15 hours.",
+    "Will it really take 15 hours?",
+    "Will it take 15 hours? Thanks.",
+    "Will it take 1,000 hours?"
+   ]
+  },
+  "build_takes": {
+   "examples": [
+    {
+     "en": "The build takes 15 hours.",
+     "vi": "Bản build mất 15 giờ."
+    },
+    {
+     "en": "The build takes five minutes.",
+     "vi": "Bản build mất 5 phút."
+    }
+   ],
+   "counter_examples": [
+    "The build takes 15 hours!",
+    "The build really takes 15 hours.",
+    "The build takes 15 hours. Thanks.",
+    "The build takes 1,000 hours."
+   ]
+  },
+  "file_size": {
+   "examples": [
+    {
+     "en": "The file is 15 MB.",
+     "vi": "Tệp có dung lượng 15 MB."
+    },
+    {
+     "en": "The file is five GB.",
+     "vi": "Tệp có dung lượng 5 GB."
+    }
+   ],
+   "counter_examples": [
+    "The file is 15 MB!",
+    "The file really is 15 MB.",
+    "The file is 15 MB. Thanks.",
+    "The file is 1,000 MB."
+   ]
+  },
+  "release_date": {
+   "examples": [
+    {
+     "en": "The release date is March 5th.",
+     "vi": "Ngày phát hành là March 5th."
+    },
+    {
+     "en": "The release date is Sunday.",
+     "vi": "Ngày phát hành là Sunday."
+    }
+   ],
+   "counter_examples": [
+    "The release date is March 5th!",
+    "The release really date is March 5th.",
+    "The release date is March 5th. Thanks.",
+    "The release date is 03/04."
+   ]
+  },
+  "percent_done": {
+   "examples": [
+    {
+     "en": "We are 15 percent done.",
+     "vi": "Chúng ta đã hoàn thành 15 phần trăm."
+    },
+    {
+     "en": "We are 50 percent done.",
+     "vi": "Chúng ta đã hoàn thành 50 phần trăm."
+    }
+   ],
+   "counter_examples": [
+    "We are 15 percent done!",
+    "We are really 15 percent done.",
+    "We are 15 percent done. Thanks.",
+    "We are 1,000 percent done."
+   ]
+  },
+  "percent_sign_done": {
+   "examples": [
+    {
+     "en": "We are 15% done.",
+     "vi": "Chúng ta đã hoàn thành 15%."
+    },
+    {
+     "en": "We are 50% done.",
+     "vi": "Chúng ta đã hoàn thành 50%."
+    }
+   ],
+   "counter_examples": [
+    "We are 15% done!",
+    "We are really 15% done.",
+    "We are 15% done. Thanks.",
+    "We are 1,000% done."
+   ]
+  },
+  "available": {
+   "examples": [
+    {
+     "en": "I am available on March 5th.",
+     "vi": "Tôi rảnh vào March 5th."
+    },
+    {
+     "en": "I am available on Sunday.",
+     "vi": "Tôi rảnh vào Sunday."
+    }
+   ],
+   "counter_examples": [
+    "I am available on March 5th!",
+    "I am really available on March 5th.",
+    "I am available on March 5th. Thanks.",
+    "I am available on 03/04.",
+    "You are available on March 5th.",
+    "I am not available on March 5th."
+   ]
+  },
+  "available_neg": {
+   "examples": [
+    {
+     "en": "I am not available on March 5th.",
+     "vi": "Tôi không rảnh vào March 5th."
+    },
+    {
+     "en": "I am not available on Sunday.",
+     "vi": "Tôi không rảnh vào Sunday."
+    }
+   ],
+   "counter_examples": [
+    "I am not available on March 5th!",
+    "I am really not available on March 5th.",
+    "I am not available on March 5th. Thanks.",
+    "I am not available on 03/04."
+   ]
+  },
+  "store_opens": {
+   "examples": [
+    {
+     "en": "The store opens at 3 PM.",
+     "vi": "Cửa hàng mở cửa lúc 3 PM."
+    },
+    {
+     "en": "The store opens at 15:00 UTC.",
+     "vi": "Cửa hàng mở cửa lúc 15:00 UTC."
+    }
+   ],
+   "counter_examples": [
+    "The store opens at 3 PM!",
+    "The store really opens at 3 PM.",
+    "The store opens at 3 PM. Thanks.",
+    "The store opens at 3:30."
+   ]
+  },
+  "store_closes": {
+   "examples": [
+    {
+     "en": "The store closes at 3 PM.",
+     "vi": "Cửa hàng đóng cửa lúc 3 PM."
+    },
+    {
+     "en": "The store closes at 15:00 UTC.",
+     "vi": "Cửa hàng đóng cửa lúc 15:00 UTC."
+    }
+   ],
+   "counter_examples": [
+    "The store closes at 3 PM!",
+    "The store really closes at 3 PM.",
+    "The store closes at 3 PM. Thanks.",
+    "The store closes at 3:30."
+   ]
+  },
+  "it_is_time": {
+   "examples": [
+    {
+     "en": "It is 3 PM.",
+     "vi": "Bây giờ là 3 PM."
+    },
+    {
+     "en": "It is 15:00 UTC.",
+     "vi": "Bây giờ là 15:00 UTC."
+    }
+   ],
+   "counter_examples": [
+    "It is 3 PM!",
+    "It is really 3 PM.",
+    "It is 3 PM. Thanks.",
+    "It is 3:30."
+   ]
+  }
+ }
+}

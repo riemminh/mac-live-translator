@@ -1,0 +1,190 @@
+{
+ "schema_version": 1,
+ "template_set_version": "1.0.0",
+ "templates": [
+  {
+   "id": "meeting_start",
+   "domain": "workplace",
+   "polarity": "affirmative",
+   "en": "The meeting starts at {time}.",
+   "vi": "Cuộc họp bắt đầu lúc {time}."
+  },
+  {
+   "id": "meeting_start_neg",
+   "domain": "workplace",
+   "polarity": "negative",
+   "en": "The meeting doesn't start at {time}.",
+   "vi": "Cuộc họp không bắt đầu lúc {time}."
+  },
+  {
+   "id": "meeting_start_q",
+   "domain": "workplace",
+   "polarity": "question",
+   "en": "Does the meeting start at {time}?",
+   "vi": "Cuộc họp có bắt đầu lúc {time} không?"
+  },
+  {
+   "id": "meeting_end",
+   "domain": "workplace",
+   "polarity": "affirmative",
+   "en": "The meeting ends at {time}.",
+   "vi": "Cuộc họp kết thúc lúc {time}."
+  },
+  {
+   "id": "deadline",
+   "domain": "workplace",
+   "polarity": "affirmative",
+   "en": "The deadline is {date}.",
+   "vi": "Hạn chót là {date}."
+  },
+  {
+   "id": "deadline_neg",
+   "domain": "workplace",
+   "polarity": "negative",
+   "en": "The deadline is not {date}.",
+   "vi": "Hạn chót không phải là {date}."
+  },
+  {
+   "id": "deadline_q",
+   "domain": "workplace",
+   "polarity": "question",
+   "en": "Is the deadline {date}?",
+   "vi": "Hạn chót là {date} phải không?"
+  },
+  {
+   "id": "need",
+   "domain": "workplace",
+   "polarity": "affirmative",
+   "en": "We need {number} {unit}.",
+   "vi": "Chúng ta cần {number} {unit}.",
+   "ranges": {
+    "number": [
+     0,
+     100000
+    ]
+   },
+   "notes": "'we' is rendered 'chúng ta' (inclusive); exclusive reading not distinguishable from text"
+  },
+  {
+   "id": "need_neg",
+   "domain": "workplace",
+   "polarity": "negative",
+   "en": "We don't need {number} {unit}.",
+   "vi": "Chúng ta không cần {number} {unit}.",
+   "notes": "'we' is rendered 'chúng ta' (inclusive); exclusive reading not distinguishable from text"
+  },
+  {
+   "id": "need_q",
+   "domain": "workplace",
+   "polarity": "question",
+   "en": "Do we need {number} {unit}?",
+   "vi": "Chúng ta có cần {number} {unit} không?",
+   "notes": "'we' is rendered 'chúng ta' (inclusive); exclusive reading not distinguishable from text"
+  },
+  {
+   "id": "take",
+   "domain": "workplace",
+   "polarity": "affirmative",
+   "en": "It will take {number} {duration_unit}.",
+   "vi": "Sẽ mất {number} {duration_unit}."
+  },
+  {
+   "id": "take_neg",
+   "domain": "workplace",
+   "polarity": "negative",
+   "en": "It will not take {number} {duration_unit}.",
+   "vi": "Sẽ không mất {number} {duration_unit}."
+  },
+  {
+   "id": "take_q",
+   "domain": "workplace",
+   "polarity": "question",
+   "en": "Will it take {number} {duration_unit}?",
+   "vi": "Sẽ mất {number} {duration_unit} phải không?"
+  },
+  {
+   "id": "build_takes",
+   "domain": "software",
+   "polarity": "affirmative",
+   "en": "The build takes {number} {duration_unit}.",
+   "vi": "Bản build mất {number} {duration_unit}."
+  },
+  {
+   "id": "file_size",
+   "domain": "software",
+   "polarity": "affirmative",
+   "en": "The file is {number} {data_unit}.",
+   "vi": "Tệp có dung lượng {number} {data_unit}."
+  },
+  {
+   "id": "release_date",
+   "domain": "software",
+   "polarity": "affirmative",
+   "en": "The release date is {date}.",
+   "vi": "Ngày phát hành là {date}."
+  },
+  {
+   "id": "percent_done",
+   "domain": "software",
+   "polarity": "affirmative",
+   "en": "We are {number} percent done.",
+   "vi": "Chúng ta đã hoàn thành {number} phần trăm.",
+   "ranges": {
+    "number": [
+     0,
+     100
+    ]
+   },
+   "notes": "'we' is rendered 'chúng ta' (inclusive); exclusive reading not distinguishable from text"
+  },
+  {
+   "id": "percent_sign_done",
+   "domain": "software",
+   "polarity": "affirmative",
+   "en": "We are {number}% done.",
+   "vi": "Chúng ta đã hoàn thành {number}%.",
+   "ranges": {
+    "number": [
+     0,
+     100
+    ]
+   },
+   "notes": "'we' is rendered 'chúng ta' (inclusive); exclusive reading not distinguishable from text"
+  },
+  {
+   "id": "available",
+   "domain": "interview",
+   "polarity": "affirmative",
+   "en": "I am available on {date}.",
+   "vi": "Tôi rảnh vào {date}."
+  },
+  {
+   "id": "available_neg",
+   "domain": "interview",
+   "polarity": "negative",
+   "en": "I am not available on {date}.",
+   "vi": "Tôi không rảnh vào {date}."
+  },
+  {
+   "id": "store_opens",
+   "domain": "daily",
+   "polarity": "affirmative",
+   "en": "The store opens at {time}.",
+   "vi": "Cửa hàng mở cửa lúc {time}."
+  },
+  {
+   "id": "store_closes",
+   "domain": "daily",
+   "polarity": "affirmative",
+   "en": "The store closes at {time}.",
+   "vi": "Cửa hàng đóng cửa lúc {time}."
+  },
+  {
+   "id": "it_is_time",
+   "domain": "daily",
+   "polarity": "affirmative",
+   "en": "It is {time}.",
+   "vi": "Bây giờ là {time}."
+  }
+ ]
+}
