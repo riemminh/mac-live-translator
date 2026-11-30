@@ -16,6 +16,7 @@ class TranslationScheduler:
     """Coordinates high-priority live fragments, speculative preview, and reconciliation jobs."""
 
     def __init__(self, lock: threading.Lock, cv: threading.Condition) -> None:
+
         self.lock = lock
         self.cv = cv
         self.high_jobs: list[tuple[Segment, Fragment]] = []
@@ -23,6 +24,39 @@ class TranslationScheduler:
         self.speculative_job: SpeculativeJob | None = None
         self.active_speculative_cancel: threading.Event | None = None
         self.active_speaking: bool = False
+        self.failures: int = 0
+
+    def set_speaking(self, speaking: bool) -> None:
+        """Update the speaking flag and wake the worker so queued reconcile jobs can run."""
+        with self.cv:
+            self.active_speaking = speaking
+            self.cv.notify_all()
+
+    def take_next(self, fast_preview: bool) -> tuple[str, object] | None:
+        """Pop the next runnable job (caller holds the lock), or None so the worker waits.
+
+        Returns ("fragment", (seg, frag)), ("speculative", job) or ("reconcile", (seg, text)).
+        A job that is no longer valid is dropped and the search continues.
+        """
+        while self.high_jobs:
+            seg, frag = self.high_jobs.pop(0)
+            if frag in seg.fragments and not seg.finished and not frag.cancel.is_set():
+                return "fragment", (seg, frag)
+        if fast_preview and self.speculative_job is not None:
+            job, self.speculative_job = self.speculative_job, None
+            if not job.cancel_event.is_set():
+                self.active_speculative_cancel = job.cancel_event
+                return "speculative", job
+        while self.low_jobs and not self.active_speaking:
+            seg, text, _ = self.low_jobs.pop(0)
+            if not seg.finished and not seg.reconciled and not seg.cancelled:
+                return "reconcile", (seg, text)
+        return None
+
+    def cancel_fragments(self, fragments: list[Fragment]) -> None:
+        """Signal in-flight requests of discarded fragments to abort (caller holds the lock)."""
+        for frag in fragments:
+            frag.cancel.set()
 
     def cancel_speculative(self) -> None:
         """Immediately abort any active speculative inference and drop pending candidates."""
@@ -38,6 +72,9 @@ class TranslationScheduler:
                 return
             if self.active_speculative_cancel is not None:
                 self.active_speculative_cancel.set()
+            if self.speculative_job is not None and self.speculative_job.english == english \
+                    and self.speculative_job.segment_id == seg.id:
+                return  # identical draft already pending
             self.speculative_job = SpeculativeJob(
                 segment_id=seg.id,
                 revision=seg.revision,
@@ -50,7 +87,7 @@ class TranslationScheduler:
     def purge_obsolete_jobs(self) -> None:
         """Prune jobs whose fragments or segments were cancelled or finished."""
         self.high_jobs = [(s, f) for s, f in self.high_jobs if f in s.fragments and not s.finished]
-        self.low_jobs = [(s, t, q) for s, t, q in self.low_jobs if not s.finished]
+        self.low_jobs = [(s, t, q) for s, t, q in self.low_jobs if not s.finished and not s.cancelled]
         if self.speculative_job and self.speculative_job.segment_id:
             for s, _ in self.high_jobs:
                 if s.id == self.speculative_job.segment_id and s.finished:
@@ -62,11 +99,19 @@ class TranslationScheduler:
         """Return all English words currently committed across completed or queued fragments."""
         return [word for frag in seg.fragments for word in frag.english]
 
+    def context(self, recent_final_en: deque[str], prefix_words: list[str]) -> str:
+        """build_context under the lock: the translation thread appends to recent_final_en under it."""
+        with self.cv:
+            return self.build_context(recent_final_en, prefix_words)
+
     @staticmethod
     def build_context(recent_final_en: deque[str], prefix_words: list[str]) -> str:
-        """Compose rolling context from recent finalized sentences and earlier fragment words."""
+        """Compose rolling context from recent finalized sentences and earlier fragment words.
+
+        The caller must hold the scheduler lock (the deque is mutated by another thread).
+        """
         parts: list[str] = []
-        for past_sent in recent_final_en:
+        for past_sent in tuple(recent_final_en):
             parts.extend(tokens(past_sent))
         parts.extend(prefix_words)
         return " ".join(parts[-28:])
@@ -89,6 +134,8 @@ class TranslationScheduler:
                 dropped["translation"] += 1
                 emit("translation_skipped", {"id": seg.id, "reason": "queue full; stopping to avoid lost words"})
                 raise RuntimeError("Translation queue full; session stopped to avoid losing words")
+            if any(s is seg and f.english == english for s, f in self.high_jobs):
+                return  # same span already queued for this segment
             frag = Fragment(seg.revision + 1, english, context, time.monotonic())
             seg.fragments.append(frag)
             seg.revision += 1
@@ -118,6 +165,7 @@ class TranslationScheduler:
                 if covered > matched:
                     break
                 keep += 1
+            self.cancel_fragments(seg.fragments[keep:])
             seg.fragments = seg.fragments[:keep]
             seg.revision += 1
             seg.corrections += 1

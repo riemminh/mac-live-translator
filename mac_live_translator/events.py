@@ -8,6 +8,7 @@ from typing import Any, Callable
 EVENT_STATUS = "status"
 EVENT_STOPPED = "stopped"
 EVENT_HEALTH = "health"
+EVENT_ERROR = "error"
 
 # ASR & Transcript events
 EVENT_ENGLISH_PARTIAL = "english_partial"

@@ -92,6 +92,17 @@ def create_top_bar(window: Window) -> QWidget:
 
     layout.addStretch()
 
+    # Pipeline errors and degradation (error / skipped / delayed / health); hidden while all is well
+    window.alert_label = QLabel("")
+    window.alert_label.setWordWrap(True)
+    window.alert_label.setMaximumWidth(380)
+    window.alert_label.setStyleSheet(
+        "background-color: #3b1219; border: 1px solid #991b1b; border-radius: 6px; "
+        "color: #fca5a5; font-size: 11px; font-weight: 600; padding: 4px 10px;"
+    )
+    window.alert_label.setVisible(False)
+    layout.addWidget(window.alert_label)
+
     # Cloud AI Status Badge
     window.ai_status_pill = QLabel("🟢 AI sẵn sàng\nClaude (Cloud)")
     window.ai_status_pill.setStyleSheet(

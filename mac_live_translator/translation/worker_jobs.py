@@ -8,6 +8,8 @@ from collections import deque
 from typing import Callable
 
 from mac_live_translator.config import Config
+from mac_live_translator.translation.cancel import CancelAny
+from mac_live_translator.translation.failure import fail_fragment
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Fragment, Segment
 from mac_live_translator.translation.ollama import TranslationCancelled, translate, translate_stream
@@ -63,7 +65,6 @@ def execute_fragment_job(
         frag.status = "translating"
     trace(emit, seg, "dequeued", fragment_id=frag.id, wait=now - frag.queued_at)
 
-    cancel = threading.Event()
     last_update = 0.0
 
     def request_start() -> None:
@@ -107,7 +108,7 @@ def execute_fragment_job(
             " ".join(frag.english),
             cfg.translation_model,
             token,
-            cancel if not stop.is_set() else stop,
+            CancelAny(stop, frag.cancel),
             on_request_start=request_start,
             on_stats=lambda stats: emit("ollama_stats", {
                 "id": seg.id,
@@ -121,13 +122,17 @@ def execute_fragment_job(
     except TranslationCancelled:
         dropped["translation"] += 1
         return
+    except Exception as exc:
+        fail_fragment(scheduler, seg, frag, exc, emit, dropped)
+        return
     done_time = time.monotonic()
     frag.done_at = done_time
 
     with scheduler.cv:
-        if frag not in seg.fragments or stop.is_set():
+        if frag not in seg.fragments or stop.is_set() or frag.cancel.is_set() or seg.finished:
             dropped["translation"] += 1
             return
+        scheduler.failures = 0
         frag.vietnamese = result
         frag.status = "done"
         preview = " ".join(item.vietnamese for item in seg.fragments if item.vietnamese)

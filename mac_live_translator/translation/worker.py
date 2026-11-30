@@ -7,9 +7,10 @@ from collections import deque
 from typing import Callable
 
 from mac_live_translator.config import Config
-from mac_live_translator.translation.models import Fragment, Segment, SpeculativeJob
+from mac_live_translator.events import EVENT_ERROR
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.speculative_worker import execute_speculative_job
+from mac_live_translator.translation.failure import FatalTranslationError
 from mac_live_translator.translation.worker_jobs import execute_fragment_job, execute_reconcile_job
 
 
@@ -22,55 +23,34 @@ def run_translation_worker(
     recent_final_en: deque[str],
     speech_pipe: object = None,
 ) -> None:
-    """Consume translation queue jobs with strict live speech priority and fast speculative preview."""
+    """Consume translation jobs: live fragment > speculative preview > reconcile (only while idle)."""
     while not stop.is_set():
-        job_kind: str | None = None
-        seg: Segment | None = None
-        frag: Fragment | None = None
-        rec_text: str | None = None
-        spec_job: SpeculativeJob | None = None
-
         with scheduler.cv:
-            while not stop.is_set() and not scheduler.high_jobs and not scheduler.speculative_job and not scheduler.low_jobs:
-                scheduler.cv.wait(timeout=0.2)
-            if stop.is_set():
-                break
-
-            # Priority 1: Required stable/final speech fragments
-            if scheduler.high_jobs:
-                job_kind = "fragment"
-                seg, frag = scheduler.high_jobs.pop(0)
-                valid = frag in seg.fragments and not seg.finished
-
-            # Priority 2: Early speculative Vietnamese preview (if enabled)
-            elif cfg.fast_preview and scheduler.speculative_job is not None:
-                job_kind = "speculative"
-                spec_job = scheduler.speculative_job
-                scheduler.speculative_job = None
-                scheduler.active_speculative_cancel = spec_job.cancel_event
-                valid = not spec_job.cancel_event.is_set()
-
-            # Priority 3: Non-urgent reconciliation (only when inference queue is idle)
-            elif scheduler.low_jobs and not scheduler.active_speaking:
-                job_kind = "reconcile"
-                seg, rec_text, _ = scheduler.low_jobs.pop(0)
-                valid = not seg.finished and not seg.reconciled
+            # Sleep until a job is actually runnable. A reconcile job queued while someone is
+            # speaking is not runnable, so the worker blocks here instead of spinning.
+            job = scheduler.take_next(cfg.fast_preview)
+            while job is None and not stop.is_set():
+                scheduler.cv.wait(timeout=0.5)
+                job = scheduler.take_next(cfg.fast_preview)
+        if job is None:
+            break
+        kind, payload = job
+        try:
+            if kind == "fragment":
+                seg, frag = payload
+                execute_fragment_job(cfg, scheduler, seg, frag, emit, stop, dropped, recent_final_en, speech_pipe)
+            elif kind == "speculative":
+                try:
+                    execute_speculative_job(cfg, scheduler, payload, emit, stop)
+                finally:
+                    with scheduler.cv:
+                        if scheduler.active_speculative_cancel is payload.cancel_event:
+                            scheduler.active_speculative_cancel = None
             else:
-                valid = False
-
-        if not valid:
-            continue
-
-        if job_kind == "fragment" and seg is not None and frag is not None:
-            execute_fragment_job(cfg, scheduler, seg, frag, emit, stop, dropped, recent_final_en, speech_pipe)
-
-        elif job_kind == "speculative" and spec_job is not None:
-            try:
-                execute_speculative_job(cfg, scheduler, spec_job, emit, stop)
-            finally:
-                with scheduler.cv:
-                    if scheduler.active_speculative_cancel is spec_job.cancel_event:
-                        scheduler.active_speculative_cancel = None
-
-        elif job_kind == "reconcile" and seg is not None and rec_text is not None:
-            execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe)
+                seg, rec_text = payload
+                execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe)
+        except FatalTranslationError:
+            raise
+        except Exception as exc:  # one bad job must not kill the session silently
+            dropped["translation"] += 1
+            emit(EVENT_ERROR, {"text": f"translation job failed: {exc}", "fatal": False})

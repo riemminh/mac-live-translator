@@ -134,13 +134,13 @@ def run_asr_worker(
 
         if candidate:
             trace(emit, seg, "eligible", stable_wait=now - seg.stable_since)
-            scheduler.enqueue(seg, candidate, scheduler.build_context(recent_final_en, prefix), dropped, emit)
+            scheduler.enqueue(seg, candidate, scheduler.context(recent_final_en, prefix), dropped, emit)
         elif cfg.fast_preview:
             spec = select_speculative_candidate(seg, current, prefix, last_spec, last_spec_at, now)
             if spec:
                 last_spec = spec
                 last_spec_at = now
-                scheduler.set_speculative(seg, spec, scheduler.build_context(recent_final_en, prefix))
+                scheduler.set_speculative(seg, spec, scheduler.context(recent_final_en, prefix))
 
     while not stop.is_set():
         try:
@@ -151,6 +151,8 @@ def run_asr_worker(
             if seg and seg.previous:
                 emit("translation_skipped", {"id": seg.id, "reason": "audio overflow"})
                 with scheduler.cv:
+                    seg.cancelled = True
+                    scheduler.cancel_fragments(seg.fragments)
                     seg.fragments.clear()
                     seg.revision += 1
                     scheduler.purge_obsolete_jobs()
@@ -158,7 +160,7 @@ def run_asr_worker(
             audio.clear()
             samples = active = decoded_samples = last_voiced_sample = decoded_voiced_sample = 0
             seg = None
-            scheduler.active_speaking = False
+            scheduler.set_speaking(False)
         last_seq = current_seq
         mono = block.mean(axis=1).astype(np.float32)
         rms = float(np.sqrt(np.mean(np.square(mono, dtype=np.float64))))
@@ -168,7 +170,7 @@ def run_asr_worker(
             number += 1
             seg = Segment(number, stamp)
             last_decode = stamp
-            scheduler.active_speaking = True
+            scheduler.set_speaking(True)
             last_spec = []
             last_spec_at = 0.0
         if not active:
@@ -190,5 +192,5 @@ def run_asr_worker(
             audio.clear()
             samples = active = decoded_samples = last_voiced_sample = decoded_voiced_sample = 0
             seg = None
-            scheduler.active_speaking = False
+            scheduler.set_speaking(False)
             last_spec = []

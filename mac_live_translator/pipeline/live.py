@@ -16,13 +16,26 @@ from mac_live_translator.asr.whisper import ASR_RATE, prepare_whisper, transcrib
 from mac_live_translator.audio.devices import device_identity
 from mac_live_translator.audio.routing import check_route
 from mac_live_translator.config import Config
+from mac_live_translator.pipeline.session import SessionEmitter
 from mac_live_translator.translation.ollama import check_ollama, translate
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.worker import run_translation_worker
 
 
-def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) -> None:
-    """Initialize audio routing, warm models, and coordinate streaming workers until stop is set."""
+def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event, session_id: int = 0) -> None:
+    """Initialize audio routing, warm models, and coordinate streaming workers until stop is set.
+
+    Events are stamped with `session_id` and dropped once this call returns, so threads that
+    outlive the session cannot emit into a newer one.
+    """
+    gate = SessionEmitter(emit, session_id)
+    try:
+        _run(cfg, gate, stop)
+    finally:
+        gate.close()
+
+
+def _run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) -> None:
     check_route(cfg)
     check_ollama(cfg.translation_model)
     emit("status", {"text": "Loading local models…"})
@@ -109,5 +122,5 @@ def run(cfg: Config, emit: Callable[[str, dict], None], stop: threading.Event) -
         with cv:
             cv.notify_all()
         for worker in workers:
-            worker.join(timeout=1)
+            worker.join(timeout=3)
 

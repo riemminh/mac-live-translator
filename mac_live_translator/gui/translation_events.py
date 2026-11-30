@@ -6,6 +6,8 @@ import time
 from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QTextEdit
 
+from mac_live_translator.gui.safety_state import SAFETY_EVENTS, handle_safety_event
+
 if TYPE_CHECKING:
     from mac_live_translator.gui.window import Window
 
@@ -23,6 +25,11 @@ def show_history(view: QTextEdit, lines: list[str]) -> None:
 
 def handle_translation_event(win: Window, kind: str, data: dict) -> None:
     """Route and process incoming background pipeline events into the UI."""
+    if data.get("session", win.session_id) != win.session_id:
+        return  # late event from a previous session
+    if kind in SAFETY_EVENTS:
+        handle_safety_event(win, kind, data)
+        return
     if kind == "english_partial" and data["id"] not in win.final_en_ids:
         if win.current_id is not None and data["id"] < win.current_id:
             return
@@ -67,6 +74,8 @@ def handle_translation_event(win: Window, kind: str, data: dict) -> None:
     elif kind == "vietnamese_partial" and data["id"] not in win.final_vi_ids:
         if data.get("revision", 0) < win.vi_revisions.get(data["id"], -1):
             return
+        if win.current_id is not None and data["id"] < win.current_id:
+            return  # late partial of an older segment must not take over the live cue
         win.vi_revisions[data["id"]] = data.get("revision", 0)
         win.current_id = data["id"]
         status = data.get("status", "draft" if data.get("is_draft") else "stable")
@@ -133,14 +142,16 @@ def handle_translation_event(win: Window, kind: str, data: dict) -> None:
         win.status.setText(data["text"])
 
     elif kind == "stopped":
-        win.vietnamese_live.setText("Đã dừng (Stopped)")
+        failed = win.safety.error is not None
+        win.vietnamese_live.setText("Đã dừng do lỗi (xem cảnh báo phía trên)" if failed else "Đã dừng (Stopped)")
         if hasattr(win, "compact_vi_live"):
             win.compact_vi_live.setText("Đã dừng (Stopped)")
         win.english_live.setText("")
-        win.vi_status_pill.setText("⚪ Đã dừng")
+        win.vi_status_pill.setText("⛔ Lỗi" if failed else "⚪ Đã dừng")
         win.vi_status_pill.setStyleSheet("color: #94a3b8; font-size: 11px; font-weight: 500;")
         if hasattr(win, "listening_badge"):
-            win.listening_badge.setText("⚪ Đã dừng (Stopped)")
+            win.listening_badge.setText("⛔ Dừng do lỗi" if failed else "⚪ Đã dừng (Stopped)")
         win.start_button.setEnabled(True)
         win.stop_button.setEnabled(False)
-        win.status.setText("Stopped")
+        if not failed:
+            win.status.setText("Stopped")

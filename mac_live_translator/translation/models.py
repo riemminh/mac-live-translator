@@ -19,6 +19,7 @@ class Fragment:
     request_start_at: float = 0.0
     first_token_at: float = 0.0
     done_at: float = 0.0
+    cancel: threading.Event = field(default_factory=threading.Event, repr=False)
 
 
 @dataclass
@@ -51,6 +52,7 @@ class Segment:
     first_vi_token_rendered_at: float | None = None
     final_vi_rendered_at: float | None = None
     finished: bool = False
+    cancelled: bool = False
     reconciled: bool = False
     is_filler: bool = False
     spoken: bool = False

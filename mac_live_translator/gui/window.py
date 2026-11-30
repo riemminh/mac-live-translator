@@ -17,6 +17,8 @@ from mac_live_translator.copilot.assistant import MeetingAssistant
 from mac_live_translator.copilot.client import ClaudeClient
 from mac_live_translator.gui.copilot_actions import CopilotActionsHandler
 from mac_live_translator.gui.copilot_panel import create_copilot_panel
+from mac_live_translator.gui.session_labels import reset_live_labels
+from mac_live_translator.gui.safety_state import TELEMETRY, SafetyState
 from mac_live_translator.gui.subtitle_state import SubtitleState
 from mac_live_translator.gui.theme import DARK_THEME_QSS
 from mac_live_translator.gui.top_bar import create_top_bar
@@ -43,6 +45,7 @@ class Window(QMainWindow):
         # Pipeline queues and stores
         self.events: queue.Queue[tuple[str, dict]] = queue.Queue(maxsize=512)
         self.event_overflow, self.stop_event, self.worker = threading.Event(), threading.Event(), None
+        self.session_id = 0
         self._init_session_state()
 
         self.context_store = MeetingContextStore(max_entries=1500)
@@ -88,6 +91,7 @@ class Window(QMainWindow):
         self.vi_revisions, self.traces, self.first_english = {}, {}, {}
         self.first_vietnamese_draft, self.first_vietnamese_rendered, self.first_vietnamese_received = {}, {}, {}
         self.subtitle_state = SubtitleState()
+        self.safety = SafetyState()
         self.results, self.fast_preview_enabled = [], True
         self.coverage = {"english_words": 0, "covered_words": 0, "fragments": 0, "revisions": 0, "skipped": 0}
 
@@ -113,7 +117,10 @@ class Window(QMainWindow):
         try:
             self.events.put_nowait((kind, data))
         except queue.Full:
-            if kind not in {"status", "stopped", "vietnamese_partial", "english_partial"}:
+            if kind in {"stopped", "error"}:  # must reach the user: make room by dropping the oldest event
+                self.events.get_nowait()
+                self.events.put_nowait((kind, data))
+            elif kind not in TELEMETRY:
                 self.event_overflow.set()
                 self.stop_event.set()
 
@@ -129,18 +136,13 @@ class Window(QMainWindow):
         if (self.worker and self.worker.is_alive()) or self.input.currentData() is None or self.output.currentData() is None:
             return
         self.stop_event, self.event_overflow = threading.Event(), threading.Event()
+        self.session_id += 1
+        session_id, stop_event = self.session_id, self.stop_event  # captured: a later start must not change them
         self._init_session_state()
+        self.alert_label.setVisible(False)
         for v in (self.english, self.vietnamese, self.bilingual):
             v.clear()
-        self.subtitle_state.reset()
-        self.english_live.setText("Waiting for speech…")
-        self.vietnamese_live.setText("Đang lắng nghe cuộc họp…")
-        if hasattr(self, "compact_vi_live"):
-            self.compact_vi_live.setText("Đang lắng nghe cuộc họp…")
-        if hasattr(self, "recent_captions_label"):
-            self.recent_captions_label.setText("Chưa có phụ đề hoàn tất gần đây.")
-        if hasattr(self, "listening_badge"):
-            self.listening_badge.setText("🟢 Đang nghe (Listening)")
+        reset_live_labels(self)
         self.context_store.clear()
         self.memory_store.clear()
         self.context_engine.reset_session("default")
@@ -169,11 +171,11 @@ class Window(QMainWindow):
                     speak=False, max_lag=12.0, output_identity=device_identity(out_id),
                     fast_preview=self.fast_preview_enabled,
                 )
-                run_pipeline(cfg, self.post, self.stop_event)
+                run_pipeline(cfg, self.post, stop_event, session_id)
             except Exception as exc:
-                self.post("status", {"text": f"Error: {exc}"})
+                self.post("error", {"text": str(exc), "fatal": True, "session": session_id})
             finally:
-                self.post("stopped", {})
+                self.post("stopped", {"session": session_id})
 
         self.worker = threading.Thread(target=work, daemon=True)
         self.worker.start()

@@ -42,10 +42,9 @@ SUBORDINATING = {
     "whereas", "until", "before", "after", "as"
 }
 
-FILLER_WORDS = {
-    "um", "uh", "uh-huh", "mhm", "ah", "er", "like", "you know",
-    "yeah", "yep", "yes", "okay", "right", "so", "well",
-}
+# Only non-lexical hesitation sounds. Words such as yes/no/okay/right/so carry meaning
+# in a 1-1 meeting and must be shown and translated like any other sentence.
+FILLER_WORDS = {"um", "uh", "er", "erm", "ah", "hmm"}
 
 
 def is_filler(words: list[str]) -> bool:
