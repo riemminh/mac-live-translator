@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from bisect import bisect_left
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -18,7 +19,7 @@ BOTTOM_SLACK = 4  # px
 
 
 def row_text(row: HistoryRow, mode: str) -> str:
-    """Visible text of a row for one language mode (no timestamp: HistoryRow carries no time)."""
+    """Visible text of a row for one language mode (timestamp is added by RowWidget only; copy text has none)."""
     parts = ([row.en] if mode in ("EN", "Both") else []) + ([row.vi] if mode in ("VI", "Both") else [])
     return "\n".join(p for p in parts if p)
 
@@ -41,6 +42,8 @@ class RowWidget(QWidget):
     def set_row(self, row: HistoryRow, mode: str) -> None:
         self.row = row
         body = row_text(row, mode)
+        if row.ts is not None:
+            body = time.strftime("%H:%M", time.localtime(row.ts)) + "  " + body
         self.text.setText((INCOMPLETE_MARK + "\n" + body) if row.state == "incomplete" else body)
 
 

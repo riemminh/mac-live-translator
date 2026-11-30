@@ -12,7 +12,7 @@ Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route
 | 02B | Exact translation memory | PASS | `2eebea5`, bench `b15e8c2`, fix `e458d2b`, `B_exact_memory.md`, `B_fixes.md`, `BM_exact_benchmark.md` | RB: PASS WITH CONDITIONS, F1/F3/F4/F5/F6 sửa ở `e458d2b` |
 | 02 | Gate tích hợp (02A+02B) | PASS (checklist); Mac smoke NOT RUN | `reports/phase02/INT_gate.md` | integration owner; chờ user duyệt |
 | 02.1 | Sửa review: cache quality, verified-only persistence, lifecycle, finalization qua memory, wiring | PASS theo test/replay stub+thật; hardware/Qt/soak NOT RUN | `reports/phase021/{A_cache,B1_lifecycle,B2_integration,INT_gate}.md`, commit "phase021: integration, wiring, gate, progress" | chưa có review độc lập |
-| 03 | Focus/Mini/History UI | NOT STARTED | — | — |
+| 03 | Focus/Mini/History UI | PASS cho mục có bằng chứng (312 test, smoke cocoa thật bằng sự kiện ghi lại); meeting/Teams thật, 15 phút UI NOT RUN | `reports/phase03/{U1_state_core,U2_replay,U3_focus_mini,U4_history_settings,INT_gate}.md`, `reports/phase03/screenshots/` | chưa có review độc lập |
 | 04 | Typed templates + preloaded | NOT STARTED | — | — |
 | 05 | Fast model qualification | NOT STARTED | — | — |
 | 06 | Streaming + fuzzy guard | NOT STARTED | — | — |
@@ -86,3 +86,17 @@ Allowed: NOT STARTED / IN PROGRESS / FAIL / BLOCKED-HARDWARE / BLOCKED / PASS / 
 - Risks / giới hạn: luật chất lượng là heuristic, có thể từ chối quá tay (modality/negation/tense) và vẫn bỏ lọt lỗi; chưa kiểm chứng Qt thật, phần cứng, soak; kiểm tra queue-full còn ở hai chỗ; wiring test cho `live.py`, `worker_jobs`, `segmentation` kiểm bằng nguồn (inspect), không chạy luồng thật; replay n=1.
 - Rollback: `git revert` commit tích hợp; `memory_enabled=False` về LLM-only.
 - Next: Phase 03 only after independent review and user approval.
+
+## Phase 03 log — Focus/Mini/History UI
+- Phase / HEAD before-after / date: HEAD trước `4a65c7c` -> commit "phase03: integration, UI smoke, gate, progress" (sha: `git log -1`); 2026-11-30. Push `origin/refactor/hybrid-translator` (không force, không đụng main).
+- Scope actually implemented: U1 UiState (ghép EN/VI theo session/id/revision, history tăng dần, metrics thật), U2 replay nối memory + bộ kiểm tra thiếu bản dịch, U3 Focus/Mini/Freeze/MainWindow (không khởi tạo Copilot), U4 History/Settings/Debug. Integration: `HistoryRow.ts` (HH:MM từ đồng hồ tường lúc áp dụng), `benchmarks/ui_smoke.py`, `benchmarks/ui_imports_check.py`. Không thêm model/template/fuzzy/embedding, không xóa legacy.
+- Files: `gui/**`, `ui.py`, `translation/reconcile.py` (sự kiện translation_incomplete), `benchmarks/{run_replay,replay_check,ui_smoke,ui_imports_check}.py`, tests `test_phase03_*`. Chi tiết trong reports/phase03.
+- Commands: `uv sync --locked` 0; compileall (mac_live_translator benchmarks tests ui.py main.py) 0; `QT_QPA_PLATFORM=offscreen pytest -q` **312 passed**, 0 failed; `git diff --check` 0; không .py nào >200 dòng; `benchmarks.ui_imports_check` 0 (không nạp anthropic/fastapi/copilot/understanding/context_service, không socket, persistent OFF, không file); `benchmarks.ui_smoke` 25 pass/0 fail.
+- Mac smoke (cocoa thật, PySide6 6.12.0, Qt 6.12.0, macOS 27.2.1, M1 Pro): cửa sổ thật + danh sách thiết bị thật; sự kiện là **replayed recorded events (pass 1 của `replay_20261130_142136_f9e768ea.jsonl`), không phải live capture**. Đã chạy: Focus mặc định/min/resize, hide EN, font, Freeze/Resume, History search/copy, Pin, Mini opacity, Settings, Debug. Start bị khóa kèm lý do vì routing không hợp lệ trên máy này. Không bắt audio, không Whisper/Ollama.
+- Screenshots: `reports/phase03/screenshots/01..09_*.png` (nguồn từng ảnh trong INT_gate.md; ảnh 09 là sự kiện lỗi tổng hợp).
+- Review-fix evidence: bảng test theo tên trong INT_gate.md, tất cả PASS.
+- Mac meeting smoke: NOT RUN (không playback + Teams/meeting cạnh nhau, không BlackHole capture qua UI, không chạy UI 15 phút).
+- Giới hạn: không đo thời gian vẽ; không kiểm chứng chống cướp focus với app khác; thời gian giải mã ASR N/A; history không re-wrap khi resize; Phase 02.1 còn mở: luật cache chất lượng heuristic, ghép fragment xấu vẫn bị commit vào session memory (U2: id 12, 14 thành exact hit ở pass 2; id 7 "hoàn thành hoàn thành"); `DB_ENV` có thể bật persistence ngoài UI.
+- Rollback: `git revert` commit tích hợp rồi U4..U1.
+- Gate status / reviewer: PASS cho mục có bằng chứng; chờ review độc lập.
+- Next: Phase 04 only after independent review and user approval.

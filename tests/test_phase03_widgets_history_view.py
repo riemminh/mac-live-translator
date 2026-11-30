@@ -119,3 +119,19 @@ def test_incomplete_has_text_marker_and_drafts_absent(app):
     assert view.list.count() == 0
     final(ui, view, 2, incomplete=True)
     assert view.list.count() == 1 and texts(view)[0].startswith(INCOMPLETE_MARK)
+
+
+def test_row_shows_real_hhmm_timestamp_and_none_shows_none(app):
+    """INT: HistoryRow.ts is set from the wall clock at apply time and shown as HH:MM; unknown time shows nothing."""
+    import time
+    from mac_live_translator.gui.history_view import RowWidget
+    from mac_live_translator.gui.state.history import HistoryModel, HistoryRow
+
+    m = HistoryModel(wall=lambda: 1_700_000_000.0)
+    m.upsert(1, "Hello", "Xin chào", "confirmed")
+    assert m.rows[0].ts == 1_700_000_000.0
+    m.upsert(1, "Hello", "Xin chào!", "confirmed")
+    assert m.rows[0].ts == 1_700_000_000.0  # update keeps first-apply time
+    expect = time.strftime("%H:%M", time.localtime(1_700_000_000.0))
+    assert RowWidget(m.rows[0], "Both", lambda r: None).text.text().startswith(expect)
+    assert not RowWidget(HistoryRow(2, "a", "b"), "Both", lambda r: None).text.text().startswith(expect)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import unicodedata
 from bisect import bisect_left
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ class HistoryRow:
     en: str
     vi: str
     state: str = "confirmed"  # confirmed | incomplete | pending (pending only appears in views, never stored)
+    ts: float | None = None  # wall-clock epoch when the row was first applied in the UI (None = unknown)
 
 
 @dataclass(frozen=True)
@@ -31,8 +33,9 @@ class HistoryChange:
 
 
 class HistoryModel:
-    def __init__(self, max_rows: int = 2000) -> None:
+    def __init__(self, max_rows: int = 2000, wall=time.time) -> None:
         self.max_rows = max_rows
+        self._wall = wall
         self.rows: list[HistoryRow] = []
         self.oldest_removed = 0
         self.follow_bottom = True
@@ -57,7 +60,7 @@ class HistoryModel:
                 return HistoryChange()  # never downgrade
             row.en, row.vi, row.state = en, vi, state
             return HistoryChange(updated=(i,))
-        self.rows.insert(i, HistoryRow(seg_id, en, vi, state))
+        self.rows.insert(i, HistoryRow(seg_id, en, vi, state, self._wall()))
         at_end = i == len(self.rows) - 1
         if not self.follow_bottom and at_end:
             self.new_below += 1
