@@ -32,7 +32,8 @@ def other_fixture_strings() -> set[str]:
             [walk(x) for x in n.values()]
 
     for p in (ROOT / "benchmarks" / "fixtures").glob("*.json"):
-        if p != FIXTURE:
+        # fastmodel_* (Phase 05) are copied from this fixture on purpose: derived eval set, not a leak.
+        if p != FIXTURE and not p.name.startswith("fastmodel_"):
             walk(json.loads(p.read_text(encoding="utf-8")))
     return {fold(s) for s in found}
 

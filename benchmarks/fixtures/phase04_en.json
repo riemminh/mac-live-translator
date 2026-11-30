@@ -1,98 +1,102 @@
 {
- "note": "Phase 04 benchmark fixture. Authored fresh; disjoint from preloaded packs, templates examples, test literals and other fixtures (tests/test_benchmark_phase04.py). Template items: must/forbid are substrings of the VI output.",
+ "note": "Phase 04 benchmark fixture. Authored fresh; disjoint from preloaded packs, templates examples, test literals and other fixtures (tests/test_benchmark_phase04.py). Template items: must/forbid are substrings of the VI output. Phase 05: time/date must/forbid localized to VI (templates 1.1.0 output).",
  "template": [
   {
    "en": "The meeting starts at 9 AM.",
    "must": [
-    "9 AM"
+    "9 giờ sáng"
    ],
    "forbid": [
-    "PM"
+    "chiều",
+    "tối"
    ]
   },
   {
    "en": "The meeting starts at 4:30 PM EST.",
    "must": [
-    "4:30 PM"
+    "4 giờ 30 chiều"
    ],
    "forbid": [
-    "AM"
+    "sáng"
    ]
   },
   {
    "en": "The meeting starts at 11 AM.",
    "must": [
-    "11 AM"
+    "11 giờ sáng"
    ],
    "forbid": [
-    "PM"
+    "chiều",
+    "tối"
    ]
   },
   {
    "en": "The meeting starts at 7 PM.",
    "must": [
-    "7 PM"
+    "7 giờ tối"
    ],
    "forbid": [
-    "AM"
+    "sáng"
    ]
   },
   {
    "en": "The meeting ends at 5 PM.",
    "must": [
-    "5 PM"
+    "5 giờ chiều"
    ],
    "forbid": [
-    "AM"
+    "sáng"
    ]
   },
   {
    "en": "The meeting ends at 10:15 AM.",
    "must": [
-    "10:15 AM"
+    "10 giờ 15 sáng"
    ],
    "forbid": [
-    "PM"
+    "chiều",
+    "tối"
    ]
   },
   {
    "en": "The meeting doesn't start at 8 AM.",
    "must": [
-    "8 AM",
+    "8 giờ sáng",
     "không"
    ],
    "forbid": [
-    "PM"
+    "chiều",
+    "tối"
    ]
   },
   {
    "en": "Does the meeting start at 2 PM?",
    "must": [
-    "2 PM",
+    "2 giờ chiều",
     "không"
    ],
    "forbid": [
-    "AM"
+    "sáng"
    ]
   },
   {
    "en": "The deadline is June 12th.",
    "must": [
-    "June 12th"
+    "ngày 12 tháng 6"
    ],
    "forbid": []
   },
   {
    "en": "The deadline is Friday.",
    "must": [
-    "Friday"
+    "thứ Sáu"
    ],
    "forbid": []
   },
   {
    "en": "The deadline is not October 3rd.",
    "must": [
-    "October 3rd",
+    "ngày 3 tháng 10",
     "không"
    ],
    "forbid": []
@@ -100,7 +104,7 @@
   {
    "en": "Is the deadline Monday?",
    "must": [
-    "Monday",
+    "thứ Hai",
     "phải không"
    ],
    "forbid": []
@@ -200,7 +204,7 @@
   {
    "en": "The release date is April 18th.",
    "must": [
-    "April 18th"
+    "ngày 18 tháng 4"
    ],
    "forbid": []
   },
@@ -223,7 +227,7 @@
   {
    "en": "I am available on Thursday.",
    "must": [
-    "Thursday"
+    "thứ Năm"
    ],
    "forbid": [
     "không"
@@ -240,37 +244,39 @@
   {
    "en": "The store opens at 8 AM.",
    "must": [
-    "8 AM"
+    "8 giờ sáng"
    ],
    "forbid": [
-    "PM"
+    "chiều",
+    "tối"
    ]
   },
   {
    "en": "The store closes at 9:30 PM.",
    "must": [
-    "9:30 PM"
+    "9 giờ 30 tối"
    ],
    "forbid": [
-    "AM"
+    "sáng"
    ]
   },
   {
    "en": "It is 6 PM.",
    "must": [
-    "6 PM"
+    "6 giờ tối"
    ],
    "forbid": [
-    "AM"
+    "sáng"
    ]
   },
   {
    "en": "It is 11:45 AM.",
    "must": [
-    "11:45 AM"
+    "11 giờ 45 sáng"
    ],
    "forbid": [
-    "PM"
+    "chiều",
+    "tối"
    ]
   }
  ],
