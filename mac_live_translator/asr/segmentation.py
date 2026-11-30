@@ -121,12 +121,13 @@ def run_asr_worker(
             if seg and seg.previous:
                 emit("translation_skipped", {"id": seg.id, "reason": "audio overflow"})
                 with scheduler.cv:
+                    cancelled_revision = seg.revision  # the run being cancelled; carried so the UI clears <= it only
                     seg.cancelled = True
                     scheduler.cancel_fragments(seg.fragments)
                     seg.fragments.clear()
                     seg.revision += 1
                     scheduler.purge_obsolete_jobs()
-                emit("vietnamese_cancelled", {"id": seg.id})
+                emit("vietnamese_cancelled", {"id": seg.id, "revision": cancelled_revision})
             audio.clear()
             samples = active = decoded_samples = last_voiced_sample = decoded_voiced_sample = 0
             seg = None
