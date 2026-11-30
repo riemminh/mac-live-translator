@@ -44,6 +44,7 @@ class Config:
     memory_session_cap: int = 2000
     memory_db_path: str = ""  # "" = persistent memory off (no file is created); set a path to opt in
     memory_index_cap: int = 10_000
+    memory_persist_unverified: bool = False  # True = also persist/reuse model output (not user-approved)
 
 
 def load_local_env() -> None:

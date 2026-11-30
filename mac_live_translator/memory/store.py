@@ -38,11 +38,12 @@ class Store:
             self.db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             self.db.commit()
 
-    def load(self, src: str, tgt: str, policy: int, model: str, limit: int) -> list[Entry]:
+    def load(self, src: str, tgt: str, policy: int, model: str, limit: int, verified_only: bool = False) -> list[Entry]:
         """Newest/most-used live entries for this model and policy, bounded by limit."""
+        only = "AND level = 'user_verified' " if verified_only else ""
         rows = self.db.execute(
             "SELECT text, kind, scope, vi, level, origin, updated, hits FROM entries "
-            "WHERE deleted = 0 AND src = ? AND tgt = ? AND policy = ? AND model = ? "
+            "WHERE deleted = 0 AND src = ? AND tgt = ? AND policy = ? AND model = ? " + only +
             "ORDER BY hits DESC, updated DESC LIMIT ?",
             (src, tgt, policy, model, limit),
         ).fetchall()

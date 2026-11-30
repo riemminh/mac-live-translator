@@ -33,7 +33,7 @@ def test_exact_hit_and_miss():
 
 @pytest.mark.parametrize("a,b,va,vb", [
     ("I can do it for you.", "I can't do it for you.", "Tôi có thể làm.", "Tôi không thể làm."),
-    ("You called me again yesterday.", "I called you again yesterday.", "Bạn gọi tôi.", "Tôi gọi bạn."),
+    ("You called me again yesterday.", "I called you again yesterday.", "Hôm qua bạn gọi tôi.", "Hôm qua tôi gọi bạn."),
     ("We need 15 licenses now.", "We need 50 licenses now.", "Cần 15 giấy phép.", "Cần 50 giấy phép."),
     ("John owns it for sure.", "Peter owns it for sure.", "John sở hữu nó.", "Peter sở hữu nó."),
     ("We meet at 3 PM.", "We meet at 3 AM.", "Họp lúc 3 giờ chiều.", "Họp lúc 3 giờ sáng."),

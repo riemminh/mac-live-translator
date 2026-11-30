@@ -36,10 +36,10 @@ def test_baseline_flag_disables_memory():
     assert build_memory(cfg, Events()) is None
 
 
-def test_restart_reloads_full_final_but_not_fragments(tmp_path):
+def test_restart_reloads_verified_full_but_not_fragments(tmp_path):
     db = tmp_path / "app" / "memory.db"
     m = open_mem(db)
-    commit_full(m)
+    m.verify(EN, VI)  # phase 02.1: only user_verified persists by default
     assert m.commit("We ship the build today", "Chúng tôi giao bản dựng", "", "fragment", m.generation) == "stored"
     m.close()
     m2 = open_mem(db)
@@ -53,7 +53,7 @@ def test_restart_reloads_full_final_but_not_fragments(tmp_path):
 def test_opt_out_purges_index_and_stops_writes(tmp_path):
     db = tmp_path / "memory.db"
     m = open_mem(db)
-    commit_full(m)
+    m.verify(EN, VI)
     m.close()
     m2 = open_mem(db)
     assert wait_for(lambda: m2.lookup(EN) is not None)
@@ -74,7 +74,7 @@ def _entry(m):
 def test_clear_is_logical_delete_and_fences_old_writes(tmp_path):
     db = tmp_path / "memory.db"
     m = open_mem(db)
-    commit_full(m)
+    m.verify(EN, VI)
     assert wait_for(lambda: m.persistent._writer._queue.empty())
     time.sleep(0.1)
     m.clear_persistent()
@@ -93,7 +93,7 @@ def test_ram_index_is_bounded(tmp_path):
     db = tmp_path / "memory.db"
     s = Store(str(db))
     from mac_live_translator.memory.entry import Entry, Key
-    s.put_many([Entry(Key("en", "vi", f"sentence number {i} here", "full", "", 1, "m"), f"câu {i}") for i in range(30)])
+    s.put_many([Entry(Key("en", "vi", f"sentence number {i} here", "full", "", 1, "m"), f"câu {i}", "user_verified") for i in range(30)])
     s.close()
     m = open_mem(db, index_cap=5)
     assert wait_for(lambda: len(m.persistent._index) == 5)
@@ -135,7 +135,7 @@ def test_write_failure_surfaces_through_events(tmp_path, monkeypatch):
         raise sqlite3.OperationalError("disk full")
 
     monkeypatch.setattr(Store, "put_many", boom)
-    commit_full(m)
+    m.verify(EN, VI)
     m.close()
     assert any("write failed" in d["text"] and d["fatal"] is False for d in ev.of("error"))
 

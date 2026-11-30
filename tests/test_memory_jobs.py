@@ -115,10 +115,10 @@ def test_speculative_draft_is_never_stored(monkeypatch):
 
 def test_only_full_final_is_persisted_and_survives_restart(monkeypatch, tmp_path):
     db = str(tmp_path / "m.db")
-    mem = TranslationMemory("m", persistent=PersistentMemory(db, "m", lambda s: None))
-    run(monkeypatch, Llm(), mem)
+    mem = TranslationMemory("m", persistent=PersistentMemory(db, "m", lambda s: None, allow_unverified=True))
+    run(monkeypatch, Llm(), mem)  # model output persists only because allow_unverified is opted in here
     mem.close()
-    mem2 = TranslationMemory("m", persistent=PersistentMemory(db, "m", lambda s: None))
+    mem2 = TranslationMemory("m", persistent=PersistentMemory(db, "m", lambda s: None, allow_unverified=True))
     assert wait_for(lambda: mem2.lookup(EN) is not None)
     llm = Llm(result="NOT CALLED")
     _, _, frag, ev = run(monkeypatch, llm, mem2)

@@ -1,12 +1,19 @@
-"""Minimal quality policy for model output before it may be reused. Simple rules, not proof of correctness."""
+"""Quality policy for model output before it may be reused.
+
+HEURISTIC FILTER, NOT A PROOF. These rules catch known critical error patterns (lost or added negation, person
+reversal, number/quantity order, modality, tense). A pair that passes can still be a wrong translation; this is why
+unverified entries stay session-only by default (see engine.TranslationMemory and persistent.PersistentMemory).
+"""
 
 from __future__ import annotations
 
 import re
 
-_NEG_EN = re.compile(r"\b(not|no|never|none|nothing|nobody|cannot|without)\b|n't\b", re.I)
-_NEG_VI = ("không", "chưa", "chẳng", "đừng", "chả", "khỏi", "đâu")
-_NUM = re.compile(r"\d+(?:[.,]\d+)*")
+from mac_live_translator.memory.quality_modal import check_modal
+from mac_live_translator.memory.quality_neg import check_negation
+from mac_live_translator.memory.quality_num import check_numbers
+from mac_live_translator.memory.quality_person import check_person
+
 _WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
 MAX_LEN = 1000
 MAX_RATIO, MIN_RATIO = 4.0, 0.25
@@ -25,10 +32,10 @@ def check_quality(en: str, vi: str) -> str | None:
         return "length ratio"
     if len(en.split()) >= 2 and low.strip(" .!?") == en.casefold().strip(" .!?"):
         return "untranslated copy"
-    if _NUM.findall(en) != _NUM.findall(vi):
-        return "number mismatch"
-    if _NEG_EN.search(en) and not any(w in low for w in _NEG_VI):
-        return "negation lost"
+    for rule in (check_numbers, check_negation, check_person, check_modal):
+        reason = rule(en, vi)
+        if reason:
+            return reason
     for name in _names(en):
         if name.casefold() not in low:
             return "proper name missing"

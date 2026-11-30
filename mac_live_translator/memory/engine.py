@@ -73,9 +73,43 @@ class TranslationMemory:
             if self.closed or gen != self.generation:
                 return "stale generation"
             self.session.put(entry)
-            if kind == "full" and self.persistent is not None:  # only a completed full final is persisted
+            if kind == "full" and self.persistent is not None:  # refused unless allow_unverified (see persistent)
                 self.persistent.put(entry, self.persistent.generation)
         return "stored"
+
+    def approve(self, text: str, context: str = "", kind: str = "full") -> bool:
+        """Explicit user approval of a cached pair: raises it to user_verified (persisted when kind is full).
+
+        Never automatic. Returns False when there is nothing cached for this text and context. An existing
+        user_verified entry is left untouched.
+        """
+        scope = scope_for(normalize(text), context)
+        if self.closed or scope is None:
+            return False
+        key = self._key(text, kind, scope)
+        with self._lock:
+            old = self.session.get(key) or (self.persistent.get(key) if self.persistent is not None else None)
+            if old is None:
+                return False
+            entry = Entry(key, old.vi, USER_VERIFIED, "user")
+            self.session.put(entry)
+            if kind == "full" and self.persistent is not None:
+                self.persistent.put(entry, self.persistent.generation)
+        return True
+
+    def store_imported(self, entries: list[Entry], gen: int, persistent_gen: int) -> int:
+        """Store validated import entries if no reset/clear/disable happened since gen. Returns stored count."""
+        with self._lock:
+            if self.closed or gen != self.generation:
+                return 0
+            count = 0
+            for entry in entries:
+                if check_quality(entry.key.text, entry.vi):
+                    continue  # same gate as commit()
+                count += int(self.session.put(entry))
+                if self.persistent is not None and entry.key.kind == "full":
+                    self.persistent.put(entry, persistent_gen)
+            return count
 
     def verify(self, text: str, vi: str, context: str = "", curated: bool = False) -> bool:
         """Explicit user action: store a user_verified full pair (never done automatically)."""
@@ -128,5 +162,6 @@ def build_memory(cfg: object, emit: Callable[[str, dict], None]) -> TranslationM
         persistent = PersistentMemory(
             path, model, lambda msg: emit("error", {"text": msg, "fatal": False}),
             getattr(cfg, "memory_index_cap", 10_000),
+            allow_unverified=bool(getattr(cfg, "memory_persist_unverified", False)),
         )
     return TranslationMemory(model, getattr(cfg, "memory_session_cap", 2000), persistent)
