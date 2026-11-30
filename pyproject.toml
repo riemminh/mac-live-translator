@@ -14,11 +14,19 @@ dependencies = [
   "anthropic>=0.40.0",
   "fastapi>=0.110.0",
   "uvicorn>=0.28.0",
+  "ctranslate2==4.9.1",
+  "sentencepiece==0.2.3",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+]
+# One-time model conversion only (python -m mac_live_translator.setup_model). Not installed by `uv sync`.
+setup = [
+    "transformers==4.57.6",
+    "torch==2.15.0",
+    "huggingface_hub==0.36.2",
 ]
 
 [tool.pytest.ini_options]

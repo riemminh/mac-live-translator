@@ -14,7 +14,7 @@ from mac_live_translator.translation.cancel import CancelAny
 from mac_live_translator.translation.failure import fail_fragment
 from mac_live_translator.pipeline.metrics import text_hash, trace
 from mac_live_translator.translation.models import Fragment, Segment
-from mac_live_translator.translation.ollama import TranslationCancelled, translate_stream
+from mac_live_translator.translation.envit5 import StaleResult, TranslationCancelled, translate_stream
 from mac_live_translator.translation.reconcile import check_should_reconcile, maybe_finalize
 from mac_live_translator.translation.reconcile_job import execute_reconcile_job  # noqa: F401 (re-export)
 from mac_live_translator.translation.scheduler import TranslationScheduler
@@ -53,7 +53,7 @@ def execute_fragment_job(
 
     def request_start() -> None:
         frag.request_start_at = time.monotonic()
-        trace(emit, seg, "ollama_request_start", fragment_id=frag.id, wait=frag.request_start_at - frag.dequeued_at,
+        trace(emit, seg, "translate_request_start", fragment_id=frag.id, wait=frag.request_start_at - frag.dequeued_at,
               text_hash=text_hash(text_en))
 
     def token(text: str) -> None:
@@ -107,6 +107,10 @@ def execute_fragment_job(
             }),
             context=frag.context,
         )
+    except StaleResult:
+        dropped["translation"] += 1
+        trace(emit, seg, "stale_discarded", fragment_id=frag.id)  # CT2 cannot be interrupted: result dropped
+        return
     except TranslationCancelled:
         dropped["translation"] += 1
         return

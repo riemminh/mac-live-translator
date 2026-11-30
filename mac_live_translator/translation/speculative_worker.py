@@ -12,7 +12,7 @@ from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.pipeline.metrics import text_hash, trace_id
 from mac_live_translator.translation.cancel import job_cancel
 from mac_live_translator.translation.models import SpeculativeJob
-from mac_live_translator.translation.ollama import TranslationCancelled, translate_stream
+from mac_live_translator.translation.envit5 import TranslationCancelled, translate_stream
 from mac_live_translator.translation.scheduler import TranslationScheduler
 
 
