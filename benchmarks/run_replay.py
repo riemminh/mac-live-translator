@@ -11,6 +11,7 @@ Exit status non-zero on worker error or audio drops.
 from __future__ import annotations
 
 import argparse
+import os
 import queue
 import threading
 from collections import deque
@@ -19,19 +20,22 @@ from pathlib import Path
 import numpy as np
 
 from benchmarks.common import ROOT, file_sha256, new_run_id, out_path, system_snapshot
+from benchmarks.replay_summary import summarize
 from benchmarks.replay_core import EventLog, feed, read_wav, to_blocks
 
 
 def run_workers(rate: int, blocks_q: queue.Queue, log: EventLog, stop: threading.Event,
-                errors: list[str]) -> list[threading.Thread]:
+                errors: list[str], memory_on: bool = True, memory_db: str = "") -> tuple[list[threading.Thread], object]:
     """Start the production ASR and translation workers; errors are collected, not raised."""
     from mac_live_translator.asr.segmentation import run_asr_worker
     from mac_live_translator.config import Config
+    from mac_live_translator.memory.engine import build_memory
     from mac_live_translator.translation.scheduler import TranslationScheduler
     from mac_live_translator.translation.worker import run_translation_worker
 
     cfg = Config(input_device=-1, input_name="replay", output_device=-1, output_name="replay",
-                 sample_rate=rate)
+                 sample_rate=rate, memory_enabled=memory_on, memory_db_path=memory_db)
+    memory = build_memory(cfg, log.emit)  # same public builder as pipeline/live.py
     lock = threading.Lock()
     scheduler = TranslationScheduler(lock, threading.Condition(lock))
     dropped = {"audio": 0, "translation": 0}
@@ -44,12 +48,12 @@ def run_workers(rate: int, blocks_q: queue.Queue, log: EventLog, stop: threading
             errors.append(f"{name}: {type(exc).__name__}: {exc}"[:200])
             stop.set()
 
-    jobs = {"asr": lambda: run_asr_worker(cfg, blocks_q, scheduler, log.emit, stop, dropped, recent),
-            "translation": lambda: run_translation_worker(cfg, scheduler, log.emit, stop, dropped, recent)}
+    jobs = {"asr": lambda: run_asr_worker(cfg, blocks_q, scheduler, log.emit, stop, dropped, recent, memory),
+            "translation": lambda: run_translation_worker(cfg, scheduler, log.emit, stop, dropped, recent, memory=memory)}
     threads = [threading.Thread(target=guarded, args=(n, w), daemon=True) for n, w in jobs.items()]
     for t in threads:
         t.start()
-    return threads
+    return threads, memory
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -57,7 +61,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wav", required=True)
     ap.add_argument("--tail-s", type=float, default=4.0, help="silence appended so the last segment finalizes")
     ap.add_argument("--drain-s", type=float, default=20.0, help="max wait for pending translations")
+    ap.add_argument("--memory", choices=("on", "off"), default="on", help="hybrid exact memory (default on)")
+    ap.add_argument("--passes", type=int, default=1, help="play the audio N times in one session")
+    ap.add_argument("--pass-gap-s", type=float, default=12.0, help="silence after each pass so finals commit")
+    ap.add_argument("--memory-db", default="", help="explicit tmp path for a persistent DB (default: none)")
     args = ap.parse_args(argv)
+    os.environ.pop("MAC_LIVE_TRANSLATOR_MEMORY_DB", None)  # session-only unless --memory-db is given
 
     from mac_live_translator.asr.whisper import ASR_RATE, prepare_whisper, transcribe
     from mac_live_translator.config import TRANSLATION_MODEL, WHISPER_MODEL
@@ -65,7 +74,9 @@ def main(argv: list[str] | None = None) -> int:
 
     wav = Path(args.wav)
     pcm, rate = read_wav(wav)
-    blocks = to_blocks(np.concatenate([pcm, np.zeros(int(rate * args.tail_s), np.float32)]), rate)
+    one = np.concatenate([pcm, np.zeros(int(rate * (args.tail_s + (args.pass_gap_s if args.passes > 1 else 0))), np.float32)])
+    blocks = to_blocks(np.concatenate([one] * args.passes), rate)
+    pass_starts = [round(i * len(one) / rate, 3) for i in range(args.passes)]
     check_ollama(TRANSLATION_MODEL)
     prepare_whisper(WHISPER_MODEL)  # raises if the model is not cached; never downloads
     transcribe(np.zeros(ASR_RATE, dtype=np.float32), WHISPER_MODEL)  # warm-up like live.run
@@ -74,9 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     run_id, log, stop = new_run_id(), EventLog(), threading.Event()
     errors: list[str] = []
     log.emit("meta", {"run_id": run_id, "wav": wav.name, "wav_sha256": file_sha256(wav),
-                      "blocks": len(blocks), "runner": "benchmarks/run_replay.py", **system_snapshot()})
+                      "blocks": len(blocks), "memory": args.memory, "passes": args.passes,
+                      "pass_starts": pass_starts, "memory_db": bool(args.memory_db), "runner": "benchmarks/run_replay.py", **system_snapshot()})
     q: queue.Queue = queue.Queue(maxsize=400)
-    threads = run_workers(rate, q, log, stop, errors)
+    threads, memory = run_workers(rate, q, log, stop, errors, args.memory == "on", args.memory_db)
     log.emit("feed_start")
     dropped = feed(blocks, q, log)
     log.emit("feed_end", {"dropped": dropped})
@@ -84,6 +96,11 @@ def main(argv: list[str] | None = None) -> int:
     stop.set()
     for t in threads:
         t.join(timeout=2)
+    if memory is not None:
+        memory.close()
+    summary = summarize(log.rows)
+    log.emit("replay_summary", summary)
+    print({k: summary[k] for k in ("hits", "llm_calls", "per_pass")})
     log.emit("end", {"errors": errors, "dropped": dropped})
     out = out_path("replay", run_id)
     log.write(out)

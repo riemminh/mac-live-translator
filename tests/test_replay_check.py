@@ -1,17 +1,22 @@
-from benchmarks.replay_check import check
-
-EN = {1: "Good morning everyone", 2: "We start now"}
+from benchmarks.replay_check import analyze, ok
 
 
-def test_clean_pair_has_no_leak():
-    vi = {1: "Chào buổi sáng mọi người", 2: "Chúng ta bắt đầu ngay bây giờ"}
-    assert not any(r["leak"] for r in check(EN, vi))
+def ev(name, t, **data):
+    return {"t": t, "event": name, "data": data}
+
+
+def pair(i, t=1.0, vi="Chào buổi sáng mọi người", en="Good morning everyone"):
+    return [ev("english_final", t, id=i, text=en), ev("vietnamese_final", t + 1, id=i, text=vi, revision=2)]
+
+
+def test_clean_pair_ok():
+    assert ok(analyze(pair(1) + pair(2, 5, "Chúng ta bắt đầu ngay", "We start now")))
 
 
 def test_earlier_sentence_inside_later_final_is_a_leak():
-    vi = {1: "Chào buổi sáng mọi người", 2: "Chào buổi sáng mọi người. Chúng ta bắt đầu"}
-    assert [r["leak"] for r in check(EN, vi)] == [False, True]
+    rows = pair(1) + pair(2, 5, "Chào buổi sáng mọi người. Chúng ta bắt đầu", "We start now")
+    assert analyze(rows)["leaks"] == [(0, 2)]
 
 
 def test_huge_ratio_is_a_leak():
-    assert check({1: "Hi"}, {1: " ".join(["a"] * 9)})[0]["leak"]
+    assert analyze(pair(1, en="Hi", vi=" ".join(["a"] * 9)))["leaks"]
