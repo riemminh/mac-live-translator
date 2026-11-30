@@ -15,3 +15,14 @@ Metric definitions, matrix and gate template: `context/hybrid-translator/05_BENC
 - Reviewers reuse existing artifacts unless the code under test changed.
 - Record unavailable measurements as NOT RUN with the reason.
 - Never claim performance gains without evidence.
+
+## Benchmark Execution Budget
+
+- Default development benchmark: 1 warm run.
+- Run 3+ warm runs only at final performance qualification.
+- Reuse existing baseline artifacts when configuration and dataset are unchanged.
+- Do not repeat expensive LLM baseline measurements unnecessarily.
+- Print progress during benchmark execution.
+- Save partial results incrementally.
+- Never fabricate missing measurements.
+- Label single-run results as preliminary.
