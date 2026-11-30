@@ -5,10 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-# Service Endpoints & Model Defaults
-OLLAMA_URL = "http://127.0.0.1:11434"
+# Model Defaults
 WHISPER_MODEL = "mlx-community/whisper-small.en-mlx"
-TRANSLATION_MODEL = "translategemma:4b"
+# Translation engine: VietAI/envit5-translation converted to CTranslate2 INT8, run fully offline.
+ENGINE_ID = "envit5-ct2-int8"
+ENVIT5_REPO = "VietAI/envit5-translation"
+ENVIT5_REVISION = "840bc88104d5a4277af740eaedb024df8c3093e7"
+# Created once by `python -m mac_live_translator.setup_model`; the runtime never downloads.
+MODEL_DIR = Path.home() / "Library" / "Application Support" / "mac-live-translator" / "models" / ENGINE_ID
+TRANSLATION_MODEL = ENGINE_ID  # informational only: there is exactly one engine, nothing selects it
 CLAUDE_MODEL = "claude-haiku-5-5"
 DEFAULT_VOICE = "Linh"
 

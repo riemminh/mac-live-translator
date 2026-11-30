@@ -1,6 +1,5 @@
-"""Translation models, policies, and local Ollama streaming client."""
+"""Translation models, policies, and the local EnViT5 CT2 engine."""
 
 from .models import Fragment, Segment
-from .ollama import check_ollama, translate, translate_stream
+from .envit5 import check_ready, translate, translate_stream
 from .policy import IT_GLOSSARY, is_filler, is_risky_boundary
-

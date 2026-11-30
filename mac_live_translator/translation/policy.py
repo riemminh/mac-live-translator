@@ -1,13 +1,8 @@
-"""Meeting translation policies: glossary, filler detection, and boundary safety."""
+"""Meeting translation policies: filler detection, and boundary safety."""
 
 from __future__ import annotations
 
 from mac_live_translator.asr.stability import key
-
-IT_GLOSSARY = (
-    "Keep IT/business terms exact: GTM, PMM, Slack, GitLab, GitOps, CI/CD, KubeCon, "
-    "re:Invent, Google Next, campaign manager, sync, issue, deployment, rollback."
-)
 
 UNSAFE_ENDINGS = {
     # Articles, prepositions, conjunctions
