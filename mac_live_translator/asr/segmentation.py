@@ -16,7 +16,7 @@ from mac_live_translator.asr.final_path import handle_final
 from mac_live_translator.asr.stability import common, key, tokens
 from mac_live_translator.asr.whisper import ASR_RATE, transcribe
 from mac_live_translator.config import Config
-from mac_live_translator.pipeline.metrics import trace
+from mac_live_translator.pipeline.metrics import trace, trace_id
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.translation.models import Segment
 from mac_live_translator.translation.policy import UNSAFE_ENDINGS, is_filler
@@ -49,13 +49,16 @@ def run_asr_worker(
         assert seg is not None
         if samples < int(0.45 * rate):
             return
-        if final and seg.previous and last_voiced_sample <= decoded_voiced_sample:
+        reused = bool(final and seg.previous and last_voiced_sample <= decoded_voiced_sample)
+        t0 = time.monotonic()
+        if reused:
             text = seg.previous
         else:
             signal = np.concatenate(tuple(audio))[-int(7 * rate):]
             pcm = scipy.signal.resample_poly(signal, ASR_RATE, rate).astype(np.float32)
             text = transcribe(pcm, cfg.whisper_model).strip()
         now = time.monotonic()
+        trace_id(emit, seg.id, "asr_decode", final=final, reused=reused, ms=(now - t0) * 1000, audio_s=samples / rate)
         last_decode = now
         decoded_samples = samples
         decoded_voiced_sample = last_voiced_sample

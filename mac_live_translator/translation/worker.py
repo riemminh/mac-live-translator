@@ -9,6 +9,7 @@ from typing import Callable
 from mac_live_translator.config import Config
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.events import EVENT_ERROR
+from mac_live_translator.pipeline.metrics import trace_id
 from mac_live_translator.translation.scheduler import TranslationScheduler
 from mac_live_translator.translation.speculative_worker import execute_speculative_job
 from mac_live_translator.translation.failure import FatalTranslationError
@@ -51,6 +52,7 @@ def run_translation_worker(
                             scheduler.active_speculative_cancel = None
             else:
                 seg, rec_text = payload
+                trace_id(emit, seg.id, "reconcile_dequeued", queue_age=scheduler.reconcile_age)
                 execute_reconcile_job(cfg, scheduler, seg, rec_text, emit, recent_final_en, speech_pipe, memory, stop)
         except FatalTranslationError:
             raise

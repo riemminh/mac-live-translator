@@ -12,7 +12,7 @@ from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.memory.normalize import normalize
 from mac_live_translator.translation.cancel import CancelAny
 from mac_live_translator.translation.failure import fail_fragment
-from mac_live_translator.pipeline.metrics import trace
+from mac_live_translator.pipeline.metrics import text_hash, trace
 from mac_live_translator.translation.models import Fragment, Segment
 from mac_live_translator.translation.ollama import TranslationCancelled, translate_stream
 from mac_live_translator.translation.reconcile import check_should_reconcile, maybe_finalize
@@ -53,7 +53,8 @@ def execute_fragment_job(
 
     def request_start() -> None:
         frag.request_start_at = time.monotonic()
-        trace(emit, seg, "ollama_request_start", fragment_id=frag.id, wait=frag.request_start_at - frag.dequeued_at)
+        trace(emit, seg, "ollama_request_start", fragment_id=frag.id, wait=frag.request_start_at - frag.dequeued_at,
+              text_hash=text_hash(text_en))
 
     def token(text: str) -> None:
         nonlocal last_update
@@ -100,6 +101,9 @@ def execute_fragment_job(
                 "load_ms": stats.get("load_duration", 0) / 1_000_000,
                 "prompt_ms": stats.get("prompt_eval_duration", 0) / 1_000_000,
                 "eval_ms": stats.get("eval_duration", 0) / 1_000_000,
+                "prompt_eval_count": stats.get("prompt_eval_count", 0),
+                "eval_count": stats.get("eval_count", 0),
+                "text_hash": text_hash(text_en),
             }),
             context=frag.context,
         )

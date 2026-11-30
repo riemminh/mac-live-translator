@@ -99,7 +99,7 @@ class EventBuffer:
         """For the Debug drawer: dropped_drafts, coalesced, overflow_critical, queued, queued_critical, overflowing."""
         with self._lock:
             return {
-                "dropped_drafts": self.dropped_drafts, "coalesced": self.coalesced,
+                "dropped_drafts": self.dropped_drafts, "events_dropped": self.dropped_drafts, "coalesced": self.coalesced,
                 "overflow_critical": self.overflow_critical, "queued": len(self._items),
                 "queued_critical": self._crit, "overflowing": self._overflowing,
             }

@@ -25,6 +25,7 @@ class TranslationScheduler:
         self.active_speculative_cancel: threading.Event | None = None
         self.active_speaking: bool = False
         self.failures: int = 0
+        self.reconcile_age: float = 0.0  # seconds the last dequeued reconcile job waited
 
     def set_speaking(self, speaking: bool) -> None:
         """Update the speaking flag and wake the worker so queued reconcile jobs can run."""
@@ -48,8 +49,9 @@ class TranslationScheduler:
                 self.active_speculative_cancel = job.cancel_event
                 return "speculative", job
         while self.low_jobs and not self.active_speaking:
-            seg, text, _ = self.low_jobs.pop(0)
+            seg, text, queued_at = self.low_jobs.pop(0)
             if not seg.finished and not seg.reconciled and not seg.cancelled:
+                self.reconcile_age = time.monotonic() - queued_at
                 return "reconcile", (seg, text)
         return None
 
