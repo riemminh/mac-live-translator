@@ -10,6 +10,7 @@ from typing import Callable
 from mac_live_translator.asr.stability import common, tokens
 from mac_live_translator.pipeline.metrics import trace
 from mac_live_translator.translation.models import Fragment, Segment, SpeculativeJob
+from mac_live_translator.translation.priority import BACKLOG_WARN, pick_high_index, reconcile_due
 
 
 class TranslationScheduler:
@@ -28,31 +29,37 @@ class TranslationScheduler:
         self.reconcile_age: float = 0.0  # seconds the last dequeued reconcile job waited
 
     def set_speaking(self, speaking: bool) -> None:
-        """Update the speaking flag and wake the worker so queued reconcile jobs can run."""
+        """Update the speaking flag and wake the worker so queued reconcile jobs can run.
+
+        A segment starting or ending makes every pending or running draft stale.
+        """
         with self.cv:
             self.active_speaking = speaking
+            self.cancel_speculative()
             self.cv.notify_all()
 
     def take_next(self, fast_preview: bool) -> tuple[str, object] | None:
         """Pop the next runnable job (caller holds the lock), or None so the worker waits.
 
-        Returns ("fragment", (seg, frag)), ("speculative", job) or ("reconcile", (seg, text)).
-        A job that is no longer valid is dropped and the search continues.
+        Returns ("fragment", (seg, frag)), ("reconcile", (seg, text)) or ("speculative", job).
+        Order: live fragment (finished sentences first) > due reconcile > draft. A job that is no
+        longer valid is dropped and the search continues.
         """
         while self.high_jobs:
-            seg, frag = self.high_jobs.pop(0)
+            seg, frag = self.high_jobs.pop(pick_high_index(self.high_jobs))
             if frag in seg.fragments and not seg.finished and not frag.cancel.is_set():
                 return "fragment", (seg, frag)
+        now = time.monotonic()
+        while self.low_jobs and reconcile_due(self.active_speaking, now - self.low_jobs[0][2]):
+            seg, text, queued_at = self.low_jobs.pop(0)
+            if not seg.finished and not seg.reconciled and not seg.cancelled:
+                self.reconcile_age = now - queued_at
+                return "reconcile", (seg, text)
         if fast_preview and self.speculative_job is not None:
             job, self.speculative_job = self.speculative_job, None
             if not job.cancel_event.is_set():
                 self.active_speculative_cancel = job.cancel_event
                 return "speculative", job
-        while self.low_jobs and not self.active_speaking:
-            seg, text, queued_at = self.low_jobs.pop(0)
-            if not seg.finished and not seg.reconciled and not seg.cancelled:
-                self.reconcile_age = time.monotonic() - queued_at
-                return "reconcile", (seg, text)
         return None
 
     def cancel_fragments(self, fragments: list[Fragment]) -> None:
@@ -154,6 +161,8 @@ class TranslationScheduler:
             self.high_jobs.append((seg, frag))
             self.cv.notify()
             queue_len = len(self.high_jobs)
+        if queue_len + len(self.low_jobs) == BACKLOG_WARN:  # once per climb; the hard stop is 16
+            emit("translation_delayed", {"id": seg.id, "reason": f"translation backlog {BACKLOG_WARN} jobs"})
         trace(emit, seg, "queued", fragment_id=frag.id, revision=revision, queue_size=queue_len)
         emit("coverage", {"id": seg.id, "fragment_id": frag.id, "words": len(english), "queue_size": queue_len})
 

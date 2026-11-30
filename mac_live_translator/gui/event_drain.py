@@ -2,7 +2,7 @@
 
 Draft events (partials, traces) with the same key replace each other; the newest one moves to the
 end, so it is never applied before an earlier-arrived final/cancel of its segment. Only drafts are
-ever dropped (oldest first, when more than `max_drafts` are queued). Every other event is critical:
+ever dropped (oldest first, when more than `max_drafts` are queued). Revision is coalesced but kept. Every other event is critical:
 final, error, warning, status, stopped, cancelled. Critical events are never dropped. Past
 `max_critical` queued they are still kept, `overflow_critical` counts them and one visible
 `buffer_overflow` warning event is queued per overflow episode.
@@ -19,7 +19,7 @@ COALESCE: dict[str, tuple[str, ...]] = {
     "english_partial": ("id",), "vietnamese_partial": ("id",), "translation_revision": ("id",),
     "trace": ("id",), "coverage": (), "health": (), "ollama_stats": (),
 }
-KEEP = {"health"}  # coalesced (cumulative counters, latest wins) but never evicted
+KEEP = {"health", "translation_revision"}  # coalesced (latest wins) but never evicted: a lost revision leaves stale text
 MAX_DRAFTS = 256
 MAX_CRITICAL = 5000  # shortcut: soft cap, only raises the overflow warning; upgrade to blocking put if it ever fires
 

@@ -124,6 +124,7 @@ def execute_fragment_job(
     with scheduler.cv:
         if frag not in seg.fragments or stop.is_set() or frag.cancel.is_set() or seg.finished:
             dropped["translation"] += 1
+            trace(emit, seg, "stale_discarded", fragment_id=frag.id)  # backend ignored the cancel: result not shown
             return
         scheduler.failures = 0
         frag.vietnamese = result
