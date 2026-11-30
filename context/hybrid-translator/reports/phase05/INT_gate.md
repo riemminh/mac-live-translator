@@ -65,6 +65,6 @@ Consequence: Phase 04 benchmark raw artifacts recorded with the old fixture (sha
 Delete `benchmarks/run_fastmodel.py`, `benchmarks/fastmodel_*.py`, `benchmarks/ct2_worker.py`, `benchmarks/fixtures/fastmodel_*`, `tests/test_phase05_bench_core.py`. No production dependency changes. FA/FB: `git revert 9059e02` / `git revert 5eba2bc` (revert of FA also needs the `phase04_en.json` fixture change reverted).
 
 ## Commit
-See `07_PROGRESS.md` Phase 05 log and `git log origin/refactor/hybrid-translator -1`.
+`20e2d08` 'phase05: integration gate and progress (fast model NO-GO)', pushed to `origin/refactor/hybrid-translator` (`c6987f9..20e2d08`, no force). `git status -sb` after push: up to date with origin. This sha note is a follow-up commit.
 
 Next: Phase 06 only after independent review and user approval.
