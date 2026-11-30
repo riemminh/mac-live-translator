@@ -107,6 +107,9 @@ def handle_translation_event(win: Window, kind: str, data: dict) -> None:
             win.vi_status_pill.setText("🟢 Đang lắng nghe…")
             win.vi_status_pill.setStyleSheet("color: #4ade80; font-size: 11px; font-weight: 500;")
 
+    elif kind == "vietnamese_final" and data.get("incomplete"):
+        return  # partly covered translation: shown by the translation_incomplete alert, never as a final
+
     elif kind == "vietnamese_final" and data["id"] not in win.final_vi_ids:
         win.final_vi_ids.add(data["id"])
         is_fill = data.get("is_filler", False)

@@ -87,6 +87,11 @@ def maybe_finalize(
         context = seg.fragments[0].context
         english = seg.final_english
 
+    if result and not complete:  # explicit event first; the final below is flagged so no UI shows it as success
+        emit("translation_incomplete", {
+            "id": seg.id, "revision": revision, "covered": covered, "total": total,
+            "text": result, "is_filler": is_fill,
+        })
     if result:
         trace(emit, seg, "final_vi")
         emit("coverage_final", {
@@ -105,6 +110,7 @@ def maybe_finalize(
             "latency": time.monotonic() - seg.started,
             "is_filler": is_fill,
             "tier": tier,
+            "incomplete": not complete,
         })
         if commit:  # re-check under the lock stop/invalidate hold, then commit: no gap in between
             with scheduler.cv:

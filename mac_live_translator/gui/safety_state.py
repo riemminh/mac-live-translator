@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 TELEMETRY = {"status", "vietnamese_partial", "english_partial", "trace", "ollama_stats", "coverage", "coverage_final"}
-SAFETY_EVENTS = {"error", "translation_skipped", "translation_delayed", "health"}
+SAFETY_EVENTS = {"error", "translation_skipped", "translation_delayed", "translation_incomplete", "health"}
 
 
 @dataclass
@@ -16,6 +16,7 @@ class SafetyState:
     error: str | None = None
     skipped: int = 0
     delayed: int = 0
+    incomplete: int = 0
     dropped_audio: int = 0
     dropped_translation: int = 0
     backlog: int = 0
@@ -30,6 +31,8 @@ class SafetyState:
             self.last_reason = str(data.get("reason", ""))
         elif kind == "translation_delayed":
             self.delayed += 1
+        elif kind == "translation_incomplete":
+            self.incomplete += 1
         elif kind == "health":
             dropped = data.get("dropped", {})
             self.dropped_audio = int(dropped.get("audio", 0))
@@ -45,6 +48,8 @@ class SafetyState:
             parts.append(f"⚠ Bỏ qua {self.skipped} câu ({self.last_reason})")
         if self.dropped_audio:
             parts.append(f"⚠ Rớt audio: {self.dropped_audio}")
+        if self.incomplete:
+            parts.append(f"⚠ Dịch chưa đủ ý: {self.incomplete} câu")
         if self.delayed:
             parts.append(f"⏳ Dịch chậm: {self.delayed}")
         if self.backlog >= 4:

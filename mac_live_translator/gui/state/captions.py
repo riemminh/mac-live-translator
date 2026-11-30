@@ -1,0 +1,137 @@
+"""Live caption state keyed by (segment id, revision). EN and VI never share a global 'current id'."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+RANK = {"draft": 0, "stable": 1, "final": 2}
+PROVISIONAL = ("draft", "stable")
+
+
+@dataclass
+class SegState:
+    """Everything known about one segment id in the current session."""
+
+    id: int
+    en: str = ""
+    en_final: bool = False
+    vi: str = ""
+    vi_status: str = ""  # "" | draft | stable | final | incomplete
+    vi_revision: int = -1
+    min_revision: int = 0  # partials below this revision belong to a cancelled run
+    tier: str = ""
+    filler: bool = False
+    covered: int = 0
+    total: int = 0
+
+
+@dataclass(frozen=True)
+class CaptionView:
+    """What the caption widgets show. `pair_*` is one segment's own EN+VI; pending EN is separate."""
+
+    pair_id: int | None
+    pair_en: str
+    pair_vi: str
+    vi_status: str  # "" | draft | stable | final | incomplete
+    tier: str
+    pending_en_id: int | None
+    pending_en: str
+
+
+class CaptionState:
+    """Applies EN/VI events per segment; stale revisions are discarded."""
+
+    def __init__(self) -> None:
+        self.segs: dict[int, SegState] = {}
+
+    def seg(self, seg_id: int) -> SegState:
+        return self.segs.setdefault(seg_id, SegState(seg_id))
+
+    def apply(self, kind: str, d: dict[str, Any]) -> tuple[bool, bool]:
+        """Return (live_changed, accepted). `accepted` is False for discarded stale events."""
+        s = self.seg(d["id"]) if "id" in d else None
+        if s is None:
+            return False, False
+        s.filler = s.filler or bool(d.get("is_filler", False))
+        before = self.view()
+        ok = getattr(self, "_" + kind)(s, d)
+        if len(self.segs) > 300:  # bounded: history rows are built at final time, old segs are not needed
+            for old in sorted(self.segs)[:100]:
+                del self.segs[old]
+        return ok and self.view() != before, ok
+
+    def _english_partial(self, s: SegState, d: dict[str, Any]) -> bool:
+        if s.en_final:
+            return False
+        s.en = d["text"]
+        return True
+
+    def _english_final(self, s: SegState, d: dict[str, Any]) -> bool:
+        if s.en_final:
+            return False
+        s.en, s.en_final = d["text"], True
+        return True
+
+    def _vietnamese_partial(self, s: SegState, d: dict[str, Any]) -> bool:
+        status = d.get("status") or ("draft" if d.get("is_draft") else "stable")
+        rev = int(d.get("revision", 0))
+        if s.vi_status in ("final", "incomplete") or rev < s.min_revision or rev < s.vi_revision:
+            return False
+        if rev == s.vi_revision and s.vi_status and RANK.get(status, 0) < RANK[s.vi_status]:
+            return False  # a draft never overwrites the stable text of the same revision
+        s.vi, s.vi_status, s.vi_revision = d["text"], status, rev
+        s.tier = d.get("tier", s.tier)
+        return bool(d["text"])
+
+    def _translation_revision(self, s: SegState, d: dict[str, Any]) -> bool:
+        rev = int(d["revision"])
+        if s.vi_status not in PROVISIONAL or rev <= s.vi_revision:
+            return False
+        s.vi_revision = rev
+        preview = d.get("preview", "")
+        s.vi, s.vi_status = preview, ("stable" if preview else "")  # empty preview clears the caption
+        return True
+
+    def _vietnamese_cancelled(self, s: SegState, d: dict[str, Any]) -> bool:
+        if s.vi_status not in PROVISIONAL:
+            return False  # a final stays
+        s.vi, s.vi_status, s.min_revision = "", "", s.vi_revision + 1
+        return True
+
+    def _vietnamese_final(self, s: SegState, d: dict[str, Any]) -> bool:
+        if d.get("incomplete"):
+            return self._translation_incomplete(s, d)
+        if s.vi_status in ("final", "incomplete"):
+            return False
+        s.vi, s.vi_status, s.tier = d["text"], "final", d.get("tier", s.tier)
+        s.vi_revision = max(s.vi_revision, int(d.get("revision", 0)))
+        return True
+
+    def _translation_incomplete(self, s: SegState, d: dict[str, Any]) -> bool:
+        if s.vi_status in ("final", "incomplete"):
+            return False
+        s.vi, s.vi_status = d.get("text", ""), "incomplete"
+        s.covered, s.total = int(d.get("covered", 0)), int(d.get("total", 0))
+        return True
+
+    def clear_transient(self) -> None:
+        """On Stop: drop provisional VI and unfinished EN; finals stay."""
+        for s in self.segs.values():
+            if s.vi_status in PROVISIONAL:
+                s.vi, s.vi_status = "", ""
+            if not s.en_final:
+                s.en = ""
+
+    def view(self) -> CaptionView:
+        shown = [s for s in self.segs.values() if not s.filler]
+        vi_segs = [s for s in shown if s.vi and s.vi_status]
+        pair = max(vi_segs, key=lambda s: s.id, default=None)
+        en_segs = [s for s in shown if s.en]
+        newest = max(en_segs, key=lambda s: s.id, default=None)
+        pending = newest if newest and (pair is None or newest.id > pair.id) else None
+        return CaptionView(
+            pair.id if pair else None, pair.en if pair else "", pair.vi if pair else "",
+            pair.vi_status if pair else "", pair.tier if pair else "",
+            pending.id if pending else None, pending.en if pending else "",
+        )
