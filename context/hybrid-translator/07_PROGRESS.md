@@ -17,6 +17,7 @@ Phase 01 chưa chạy (cần Mac/user): 15 phút replay/soak, CPU/GPU/RSS, route
 | 04 | Typed templates + preloaded | PASS cho mục có bằng chứng (598 test, benchmark thật trên M1 Pro); tiếng Việt curated CHƯA được người bản ngữ duyệt (USER REVIEW REQUIRED); Mac meeting smoke NOT RUN | `d93bd81`, `edcc6d8`, `4d4622d`, commit 'phase04: integration, benchmark, gate, progress', `reports/phase04/{T1_templates,T2_preloaded,T3_integration,INT_gate}.md`, `benchmarks/out/phase04_20261130_151339_6acda7e1.jsonl` | chờ review độc lập và user duyệt |
 | 05 | Fast model qualification + pre-implementation fixes | Benchmarked: NO-GO (opus-mt-en-vi), no adapter; TranslateGemma vẫn mặc định. Pre-implementation fixes (FA, FB) xong, unit test; 751 test pass; Mac smoke NOT RUN | FB `5eba2bc`, FA `9059e02`, BM `ebd4d12`, `reports/phase05/{RS_candidate,FA_templates_fix,FB_wiring_fences,BM_fastmodel,INT_gate}.md` | integration owner; chờ review độc lập |
 | 06 | Streaming + fuzzy guard | Guard chất lượng + lifecycle + ngưỡng fragment 8: PASS theo test (799) và 1 replay preliminary (n=1); fuzzy SKIPPED; Mac meeting/15 phút NOT RUN | Q `aa76813`, M `cc8d804`, L `2953751`..`d9b09b1`, commit 'phase06: integration gate and progress', `reports/phase06/{Q_guards,M_baseline,L_lifecycle,INT_gate}.md` | chưa có review độc lập |
+| 06.1 | EnViT5 CT2 INT8 thay TranslateGemma/Ollama (E1 engine, E2 memory/đúng đắn, E3 runtime/UI) | PASS cho mục có bằng chứng (821 test, replay 2 pass không Ollama n=1 PRELIMINARY, ui_smoke 25 PASS); tải model mới, BlackHole/meeting thật, 15 phút, native review NOT RUN | `4376291`, `acc24bb`, `a4112ad`, `8e5f907`, `acd483b`, `reports/phase061/{E1_engine,E2_memory,E3_runtime_ui,INT_gate}.md` | chưa có review độc lập |
 | 07 | Optional semantic + Memory/Debug UI | NOT STARTED | — | — |
 | 08 | Cleanup + integration + final benchmark | NOT STARTED | — | — |
 
@@ -145,3 +146,14 @@ Allowed: NOT STARTED / IN PROGRESS / FAIL / BLOCKED-HARDWARE / BLOCKED / PASS / 
 - Rollback: `git revert` từng commit L/Q; hoàn tác ngưỡng: đặt `MIN_FRAGMENT_WORDS` về 4 trong `segmentation.py`.
 - Gate status / reviewer: gate PASS cho mục có bằng chứng (`reports/phase06/INT_gate.md`); chờ review độc lập và user duyệt.
 - Next phase (only after gate accepted): Phase 07 only after independent review and user approval.
+
+## Phase 06.1 log — EnViT5 engine thay TranslateGemma
+- Phase / HEAD before-after / date: `8e5f907` -> `acd483b` + commit 'phase061: INT gate and progress' (`git log -1`); 2026-11-30. Push `origin/refactor/hybrid-translator`.
+- Scope actually implemented: E1 engine `translation/envit5.py` (beam 1, intra 2, inter 1, offline), `setup_model`, shim ollama; E2 namespace cache theo engine, kiểm bản dịch ghép, guard lặp/thì/giờ, buffer revision; E3 runtime/UI chạy EnViT5, Start bị khóa khi thiếu model, replay không Ollama. INT: reconcile_job import envit5, bỏ 2 test Ollama HTTP.
+- Commands executed and exit status: `uv sync --locked` 0; compileall (danh sách AGENTS.md) 0; pytest 821 passed; `git diff --check` 0; không file .py > 200 dòng.
+- Mac smoke: ui_smoke (sự kiện ghi lại) 25 PASS. NOT RUN: BlackHole/âm thanh thật, meeting thật, 15 phút.
+- Benchmark artifact: `benchmarks/out/replay_20261130_162340_72ef87bf.jsonl`, 35 s x 2 pass, n=1 PRELIMINARY: final VI P50/max 3.74/4.90 s (Gemma 4.46/5.50), final_en->final_vi P50 0.11 s (0.73), Whisper decode P50 185 ms, RSS đỉnh ~994 MiB, 0 thiếu/incomplete, pass 2 8/8 memory hit. Không tuyên bố tăng tốc tổng thể.
+- Risks: dịch sai thuật ngữ IT (user chấp nhận, không glossary); không có người bản ngữ duyệt; đường tải model mới chưa kiểm chứng (NOT RUN); lời gọi CT2 không hủy được; `user_verified` mang sang giữa engine; tên sự kiện `ollama_stats` giữ.
+- Rollback: `git revert` E1..E3 và `acd483b`.
+- Gate status / reviewer: `reports/phase061/INT_gate.md`; chờ review độc lập và user duyệt.
+- Next phase: Phase 07 chỉ sau review và user duyệt.
