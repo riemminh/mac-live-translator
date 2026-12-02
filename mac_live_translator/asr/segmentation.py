@@ -168,7 +168,7 @@ def run_asr_worker(
             last_voice = stamp + len(mono) / rate
             last_voiced_sample = samples
         now = time.monotonic()
-        if (now - last_decode >= 0.75 and samples - decoded_samples >= int(0.45 * rate)
+        if (now - last_decode >= 0.5 and samples - decoded_samples >= int(0.45 * rate)
                 and samples >= int(0.7 * rate) and voiced):
             decode(False)
         pause = stamp + len(mono) / rate - last_voice
