@@ -13,6 +13,7 @@ from mac_live_translator.memory.normalize import normalize
 from mac_live_translator.translation.cancel import CancelAny
 from mac_live_translator.translation.failure import fail_fragment
 from mac_live_translator.pipeline.metrics import text_hash, trace
+from mac_live_translator.translation.job_ids import job_ids, source_en
 from mac_live_translator.translation.models import Fragment, Segment
 from mac_live_translator.translation.envit5 import StaleResult, TranslationCancelled, translate_stream
 from mac_live_translator.translation.reconcile import check_should_reconcile, maybe_finalize
@@ -47,45 +48,24 @@ def execute_fragment_job(
     hit = memory.lookup(text_en, frag.context, chain=whole) if memory else None  # a hit means no LLM call
     if hit:
         frag.tier, frag.tier_meta = hit.tier, hit.meta
-    trace(emit, seg, "dequeued", fragment_id=frag.id, wait=now - frag.queued_at)
-
-    last_update = 0.0
+    ids = {**job_ids("fragment", seg.id, frag.id, frag.queued_at), **source_en(text_en), "text_hash": text_hash(text_en)}
+    trace(emit, seg, "dequeued", fragment_id=frag.id, wait=now - frag.queued_at, **ids)
 
     def request_start() -> None:
         frag.request_start_at = time.monotonic()
         trace(emit, seg, "translate_request_start", fragment_id=frag.id, wait=frag.request_start_at - frag.dequeued_at,
-              text_hash=text_hash(text_en))
+              revision=frag.id, **ids)
 
-    def token(text: str) -> None:
-        nonlocal last_update
+    def token(_text: str) -> None:
+        """EnViT5 returns one complete string: only bookkeeping here, the caption is emitted once when done."""
         t_now = time.monotonic()
         with scheduler.cv:
             if frag not in seg.fragments or frag.cancel.is_set() or stop.is_set():
                 return
-            first = seg.first_vi_token_received_at is None
-            if first:
+            if seg.first_vi_token_received_at is None:
                 seg.first_vi_token_received_at = t_now
-            if not frag.first_token_at:
-                frag.first_token_at = t_now
-            prev_vi = " ".join(item.vietnamese for item in seg.fragments if item is not frag and item.status == "done")
-            revision = seg.revision
-            if first:
                 trace(emit, seg, "first_token_received", fragment_id=frag.id)
-            if first or t_now - last_update >= 0.05:
-                preview = " ".join(part for part in (prev_vi, text) if part).strip()
-                emit("vietnamese_partial", {  # under the lock: a just-invalidated fragment shows nothing
-                    "id": seg.id,
-                    "fragment_id": frag.id,
-                    "text": preview,
-                    "status": "stable",
-                    "is_draft": False,
-                    "is_speculative": False,
-                    "revision": revision,
-                    "latency": t_now - seg.started,
-                    "received_at": t_now,
-                    "is_filler": seg.is_filler,
-                })
-                last_update = t_now
+            frag.first_token_at = frag.first_token_at or t_now
 
     req_start = time.monotonic()
     try:
@@ -130,21 +110,25 @@ def execute_fragment_job(
         # or the UI. Lock order is always scheduler.cv -> memory lock / emitter lock.
         if memory and not hit:
             memory.commit(" ".join(frag.english), result, frag.context, "fragment", frag.mem_gen)
-        emit("vietnamese_partial", {
-            "id": seg.id,
-            "fragment_id": frag.id,
-            "text": preview.strip(),
-            "status": "stable",
-            "is_draft": False,
-            "is_speculative": False,
-            "revision": revision,
-            "latency": (seg.first_vi_token_received_at or done_time) - seg.started,
-            "received_at": done_time,
-            "is_filler": seg.is_filler,
-            "tier": frag.tier,
-            **frag.tier_meta,
-        })
-    trace(emit, seg, "translation_done", fragment_id=frag.id, request_duration=done_time - (frag.request_start_at or req_start))
+        shown = preview.strip()
+        if shown != seg.shown_vi:  # unchanged visible text: no caption update
+            seg.shown_vi = shown
+            emit("vietnamese_partial", {
+                "id": seg.id,
+                "fragment_id": frag.id,
+                "text": shown,
+                "status": "stable",
+                "is_draft": False,
+                "is_speculative": False,
+                "revision": revision,
+                "latency": (seg.first_vi_token_received_at or done_time) - seg.started,
+                "received_at": done_time,
+                "is_filler": seg.is_filler,
+                "tier": frag.tier,
+                **frag.tier_meta,
+                **ids,
+            })
+    trace(emit, seg, "translation_done", fragment_id=frag.id, request_duration=done_time - (frag.request_start_at or req_start), **ids)
     if stop.is_set():
         return  # session stopped: no finalize, no reconcile, no memory commit
 

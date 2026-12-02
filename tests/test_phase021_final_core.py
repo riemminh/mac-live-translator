@@ -99,11 +99,12 @@ def test_handle_final_without_remainder_finalizes_with_memory():
     assert ev.of("vietnamese_final") and mem.lookup(EN, "", ("full",)) is not None
 
 
-def test_handle_final_queues_remainder_and_does_not_finalize():
+def test_handle_final_replaces_prefix_with_one_full_fragment():
     sched, seg, frag = done_seg(EN.split()[:3], final=None)
     ev = Events()
     handle_final(seg, EN, EN.split(), time.monotonic(), sched, recent(), ev, {"translation": 0})
-    assert ev.of("coverage") and not ev.of("vietnamese_final") and len(seg.fragments) == 2
+    assert ev.of("coverage") and not ev.of("vietnamese_final")
+    assert [f.english for f in seg.fragments] == [EN.split()] and frag.cancel.is_set()
     assert source_covered(seg)
 
 

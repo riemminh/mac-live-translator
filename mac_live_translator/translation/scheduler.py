@@ -90,6 +90,7 @@ class TranslationScheduler:
                 english=english,
                 context=context,
                 created_at=time.monotonic(),
+                seg=seg,
             )
             self.cv.notify()
 
@@ -192,4 +193,5 @@ class TranslationScheduler:
             revision = seg.revision
             self.purge_obsolete_jobs()
             surviving_vi = " ".join(f.vietnamese for f in seg.fragments if f.vietnamese).strip()
+        seg.shown_vi = surviving_vi
         emit("translation_revision", {"id": seg.id, "revision": revision, "preview": surviving_vi})

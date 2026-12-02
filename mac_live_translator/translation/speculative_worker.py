@@ -10,6 +10,7 @@ from mac_live_translator.config import Config
 from mac_live_translator.memory.chain import looks_complete
 from mac_live_translator.memory.engine import TranslationMemory
 from mac_live_translator.pipeline.metrics import text_hash, trace_id
+from mac_live_translator.translation.job_ids import job_ids, source_en
 from mac_live_translator.translation.cancel import job_cancel
 from mac_live_translator.translation.models import SpeculativeJob
 from mac_live_translator.translation.envit5 import TranslationCancelled, translate_stream
@@ -31,7 +32,8 @@ def execute_speculative_job(
     """
     cancel = job_cancel(stop, job.cancel_event)
     text_en = " ".join(job.english)
-    info = {"text_hash": text_hash(text_en), "queue_age": time.monotonic() - job.created_at}
+    info = {"text_hash": text_hash(text_en), "queue_age": time.monotonic() - job.created_at,
+            **job_ids("speculative", job.segment_id, job.revision, job.created_at), **source_en(text_en)}
     if cancel.is_set():
         return  # never started: no work wasted, nothing emitted (also after Stop)
 
@@ -40,21 +42,33 @@ def execute_speculative_job(
             trace_id(emit, job.segment_id, stage, **info, **extra)
 
     # shortcut: one outcome trace per started draft (spec_started = completed + cancelled), so Stop emits nothing
-    last_update = 0.0
-
     def draft(text: str, tier: str, meta: dict | None = None) -> None:
+        """Show a draft that never replaces stable caption text and never repeats the visible text."""
+        seg = job.seg
         with scheduler.cv:
             if cancel.is_set():
                 return
+            shown = text.strip()
+            if seg is not None:
+                if seg.revision != job.revision:
+                    return  # the segment moved on: this candidate is stale
+                done = [f for f in seg.fragments if f.vietnamese and f.status == "done"]
+                if len(done) != len(seg.fragments):
+                    return  # a stable prefix is still translating: a suffix-only draft would replace it
+                shown = " ".join(p for p in ([f.vietnamese for f in done] + [shown]) if p)  # compose, never replace
+                if shown == seg.shown_vi:
+                    return
+                seg.shown_vi = shown
             emit("vietnamese_partial", {
                 "id": job.segment_id,
-                "text": text.strip(),
+                "text": shown,
                 "status": "draft",
                 "is_draft": True,
                 "is_speculative": True,
                 "revision": job.revision,
                 "received_at": time.monotonic(),
                 "tier": tier,
+                **job_ids("speculative", job.segment_id, job.revision, job.created_at),
                 **(meta or {}),
             })
 
@@ -65,15 +79,8 @@ def execute_speculative_job(
         note("spec_completed", tier=hit.tier)
         return
 
-    def token(text: str) -> None:
-        nonlocal last_update
-        now = time.monotonic()
-        if now - last_update >= 0.06:
-            draft(text, "llm")
-            last_update = now
-
     try:
-        result = translate_stream(text_en, cfg.translation_model, token, cancel, context=job.context)
+        result = translate_stream(text_en, cfg.translation_model, lambda _t: None, cancel, context=job.context)
         if result:
             draft(result, "llm")
         note("spec_completed" if not cancel.is_set() else "spec_cancelled")

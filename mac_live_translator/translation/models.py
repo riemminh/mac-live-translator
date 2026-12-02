@@ -35,6 +35,7 @@ class SpeculativeJob:
     context: str
     created_at: float
     cancel_event: threading.Event = field(default_factory=threading.Event)
+    seg: "Segment | None" = None  # lets the draft compose with the stable prefix and see revision moves
 
 
 @dataclass
@@ -61,4 +62,5 @@ class Segment:
     is_filler: bool = False
     spoken: bool = False
     spoken_fragment_ids: set[int] = field(default_factory=set)
+    shown_vi: str = ""  # last Vietnamese caption text emitted for this segment (no emit when unchanged)
 

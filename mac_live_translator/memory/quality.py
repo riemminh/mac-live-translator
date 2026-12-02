@@ -53,6 +53,11 @@ def check_quality(en: str, vi: str) -> str | None:
     return None
 
 
+def _stem(word: str) -> str:
+    """An English plural of an abbreviation ("PMs", "GBs") is checked as its stem: Vietnamese has no plural -s."""
+    return word[:-1] if re.fullmatch(r"[A-Z]{2,}s", word) else word
+
+
 def _names(en: str) -> list[str]:
     """Capitalized words that are not the first word and not "I" (likely proper names).
 
@@ -62,5 +67,5 @@ def _names(en: str) -> list[str]:
     words = _WORD.findall(en)
     dated = {m for m in _MONTH_DAY.findall(en) if m in MONTHS}
     skip = dated | set(WEEKDAYS)
-    return [w for w in words[1:]
+    return [_stem(w) for w in words[1:]
             if w not in skip and w not in starts and w not in _COMMON_CAPS and w[0].isupper() and any(c.islower() for c in w) and w != "I" and not w.startswith("I'")]
