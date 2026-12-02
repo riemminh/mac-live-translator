@@ -73,7 +73,7 @@ def run_asr_worker(
     last_spec: list[str] = []
     rate = cfg.sample_rate
 
-    def decode(final: bool, boundary: str = "natural") -> None:
+    def decode(final: bool, boundary: str = "natural") -> None:  # boundary: natural | forced_max_len (7 s cut)
         nonlocal last_decode, decoded_samples, decoded_voiced_sample, last_spec, last_spec_at
         assert seg is not None
         if samples < int(0.45 * rate):
@@ -102,8 +102,8 @@ def run_asr_worker(
         seg.is_filler = is_filler(current)
 
         if final:
-            trace(emit, seg, "speech_end", voiced_end=last_voice, boundary=boundary)  # natural | forced (7 s cut)
-            handle_final(seg, text, current, now, scheduler, recent_final_en, emit, dropped, stop, memory)
+            trace(emit, seg, "speech_end", voiced_end=last_voice, boundary=boundary)
+            handle_final(seg, text, current, now, scheduler, recent_final_en, emit, dropped, stop, memory, boundary)
             return
 
         previous = tokens(seg.previous)
@@ -184,7 +184,7 @@ def run_asr_worker(
         boundary = silence_needed(samples / rate, seg.previous.rstrip().endswith((".", "?", "!")))
         natural = samples >= int(1.2 * rate) and pause >= boundary
         if natural or samples >= int(7 * rate):
-            decode(True, "natural" if natural else "forced")
+            decode(True, "natural" if natural else "forced_max_len")
             audio.clear()
             samples = active = decoded_samples = last_voiced_sample = decoded_voiced_sample = 0
             seg = None

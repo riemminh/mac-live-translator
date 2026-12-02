@@ -54,6 +54,7 @@ def test_short_answer_is_kept_as_its_own_natural_segment(monkeypatch):
     events = run(monkeypatch, "Yes.", [(VOICE, 0.7), (QUIET, 0.7)])
     assert [d["text"] for k, d in events if k == "english_final"] == ["Yes."]
     assert ends(events) == ["natural"]
+    assert [d["boundary"] for k, d in events if k == "english_final"] == ["natural"]
 
 
 def test_long_speech_ends_at_a_short_pause_not_at_7_s(monkeypatch):
@@ -61,7 +62,8 @@ def test_long_speech_ends_at_a_short_pause_not_at_7_s(monkeypatch):
     assert ends(events) == ["natural", "natural"]  # old code: nothing ends at 0.4 s of silence, one segment
 
 
-def test_continuous_speech_is_still_cut_at_7_s_and_labelled_forced(monkeypatch):
+def test_continuous_speech_is_still_cut_at_7_s_and_labelled_forced_max_len(monkeypatch):
     events = run(monkeypatch, "one two three four five", [(VOICE, 8.0), (QUIET, 1.0)])
-    assert ends(events)[0] == "forced"
+    assert ends(events)[0] == "forced_max_len"
+    assert [d["boundary"] for k, d in events if k == "english_final"][0] == "forced_max_len"
     assert len([k for k, _ in events if k == "english_final"]) >= 2  # no audio is left undecoded

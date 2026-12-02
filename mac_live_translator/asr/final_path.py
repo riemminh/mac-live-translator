@@ -29,10 +29,12 @@ def handle_final(
     dropped: dict[str, int],
     stop: threading.Event | None = None,
     memory: TranslationMemory | None = None,
+    boundary: str | None = None,
 ) -> None:
     """Emit the final English, cover every remaining source word, and finalize when nothing is left."""
     trace(emit, seg, "final_en")
-    emit("english_final", {"id": seg.id, "text": text, "latency": now - seg.started, "is_filler": seg.is_filler})
+    emit("english_final", {"id": seg.id, "text": text, "latency": now - seg.started, "is_filler": seg.is_filler,
+                           **({"boundary": boundary} if boundary else {})})
     scheduler.invalidate_from(seg, current, emit)
     with scheduler.cv:  # one lock hold: final_english and the full-sentence fragment appear together
         seg.final_english = text

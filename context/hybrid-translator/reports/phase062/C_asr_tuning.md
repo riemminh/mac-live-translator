@@ -40,7 +40,7 @@ Fix (`silence_needed` in `asr/segmentation.py`): once a segment has 4 s of audio
 **Comma fragments (LA note): not done.** `fragment_candidate` only looks for a boundary at word 8. Dropping a trailing comma would leave fewer than 8 words, so that sentence would never get a fragment and rely on drafts. Since 06.2 A the final is one whole-sentence translation, so a comma preview does no harm. Proposal from LA to stop queueing fragments from `segmentation.py` is a better fix (not mine, translation side).
 
 ## `boundary` field
-`speech_end` trace event now has `boundary`: `"natural"` (silence ended the segment) or `"forced"` (7 s cut). It is set where the code knows it, in `decode()`. `english_final` is emitted in `asr/final_path.py` (not my file) and has no `boundary`; LB can read `speech_end` by `id`, or `handle_final` can get one more argument.
+Per conductor update (LB values): `english_final` and the `speech_end` trace carry `boundary`: `"natural"` (silence ended the segment) or `"forced_max_len"` (7 s cut). `handle_final` in `asr/final_path.py` got an optional `boundary` argument (one-line edit outside my files). `forced_overflow` and `forced_stop` are NOT emitted: an audio overflow cancels the segment without any `english_final`, and the worker has no stop flush, so no code path knows them.
 
 ## Result
 | Parameter | Decision | Commit |
