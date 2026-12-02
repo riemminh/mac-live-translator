@@ -27,6 +27,15 @@ MIN_FRAGMENT_WORDS = 8  # stable words before a mid-sentence fragment is transla
 if TYPE_CHECKING:
     from mac_live_translator.translation.scheduler import TranslationScheduler
 
+LONG_SEGMENT_S = 4.0  # after this much audio a short pause ends the segment, before the 7 s cut lands mid-word
+LONG_SEGMENT_PAUSE_S = 0.3
+
+
+def silence_needed(audio_s: float, punctuated: bool) -> float:
+    """Silence that ends a segment: shorter after sentence punctuation, and shorter again once the segment is long."""
+    base = 0.55 if punctuated else 0.85
+    return min(base, LONG_SEGMENT_PAUSE_S) if audio_s >= LONG_SEGMENT_S else base
+
 
 def fragment_candidate(pending: list[str]) -> list[str] | None:
     """Stable words to translate now as a mid-sentence fragment, or None to wait for more."""
@@ -64,7 +73,7 @@ def run_asr_worker(
     last_spec: list[str] = []
     rate = cfg.sample_rate
 
-    def decode(final: bool) -> None:
+    def decode(final: bool, boundary: str = "natural") -> None:
         nonlocal last_decode, decoded_samples, decoded_voiced_sample, last_spec, last_spec_at
         assert seg is not None
         if samples < int(0.45 * rate):
@@ -93,7 +102,7 @@ def run_asr_worker(
         seg.is_filler = is_filler(current)
 
         if final:
-            trace(emit, seg, "speech_end", voiced_end=last_voice)
+            trace(emit, seg, "speech_end", voiced_end=last_voice, boundary=boundary)  # natural | forced (7 s cut)
             handle_final(seg, text, current, now, scheduler, recent_final_en, emit, dropped, stop, memory)
             return
 
@@ -172,9 +181,10 @@ def run_asr_worker(
                 and samples >= int(0.5 * rate) and voiced):
             decode(False)
         pause = stamp + len(mono) / rate - last_voice
-        boundary = 0.55 if seg.previous.rstrip().endswith((".", "?", "!")) else 0.85
-        if (samples >= int(1.2 * rate) and pause >= boundary) or samples >= int(7 * rate):
-            decode(True)
+        boundary = silence_needed(samples / rate, seg.previous.rstrip().endswith((".", "?", "!")))
+        natural = samples >= int(1.2 * rate) and pause >= boundary
+        if natural or samples >= int(7 * rate):
+            decode(True, "natural" if natural else "forced")
             audio.clear()
             samples = active = decoded_samples = last_voiced_sample = decoded_voiced_sample = 0
             seg = None
