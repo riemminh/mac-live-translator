@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 from typing import Callable
 
 from mac_live_translator.config import Config
 from mac_live_translator.gui.event_drain import EventBuffer
 from mac_live_translator.gui.memory_workspace import MemoryWorkspace
+from mac_live_translator.gui.state.captions import CaptionView
+from mac_live_translator.pipeline.metrics import text_hash
 from mac_live_translator.pipeline.session_logger import DEFAULT_LOG_DIR, SessionLogger
 
 RunFn = Callable[[Config, Callable[[str, dict], None], threading.Event, int], None]
@@ -31,6 +34,7 @@ class SessionRunner:
         self._run_fn = run_fn
         self._log_dir = Path(log_dir)
         self.logger: SessionLogger | None = None
+        self._last_caption: tuple | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -51,6 +55,7 @@ class SessionRunner:
         self._stop = stop
         logger = SessionLogger(sid, self._log_dir, include_transcripts) if session_logging else None
         self.logger = logger
+        self._last_caption = None
 
         def post(kind: str, data: dict) -> None:
             if logger is not None:
@@ -75,14 +80,27 @@ class SessionRunner:
         self._thread.start()
         return sid
 
-    def log_ui_applied(self, kind: str, data: dict) -> None:
+    def log_applied(self, kind: str, data: dict, view: CaptionView | None = None) -> None:
+        """Log what the UI really applied: caption_applied for a visible caption change, else ui_applied."""
         logger = self.logger
-        if logger is not None and data.get("session", logger.session_id) == logger.session_id:
-            logger.log_ui_applied(kind, data)
+        if logger is None or data.get("session", logger.session_id) != logger.session_id:
+            return
+        ids = {"session": logger.session_id, "id": data.get("id"), "segment_id": data.get("segment_id", data.get("id")),
+               "revision": data.get("revision"), "job_id": data.get("job_id"), "applied_kind": kind, "applied_at": time.monotonic()}
+        if view is None:
+            logger.log_event("ui_applied", ids)
+            return
+        key = (view.pair_id, view.pair_vi, view.vi_status, view.pending_en)
+        if key == self._last_caption:
+            return
+        self._last_caption = key
+        logger.log_event("caption_applied", {**ids, "caption_kind": view.vi_status or None, "tier": view.tier,
+                                             "pair_id": view.pair_id, "text_hash": text_hash(view.pair_vi),
+                                             "en_hash": text_hash(view.pair_en), "text": view.pair_vi, "en": view.pair_en})
 
-    def close_logger(self) -> None:
+    def close_logger(self, reason: str = "stop") -> None:
         if self.logger is not None:
-            self.logger.close()
+            self.logger.close(reason=reason)
 
     def stop(self) -> None:
         self._stop.set()

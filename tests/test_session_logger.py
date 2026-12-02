@@ -57,7 +57,7 @@ def test_transcript_privacy_strips_all_transcript_keys(tmp_path):
     rows = _read_jsonl(logger.path)
     for row in rows:
         assert not (set(row["data"]) & TRANSCRIPT_KEYS)
-    assert rows[-1]["event"] == "session_summary"
+    assert rows[-1]["event"] == "session_end"
     assert rows[-1]["data"]["include_transcripts"] is False
     assert rows[-1]["data"]["english_finals"] == 1
     assert rows[-1]["data"]["vietnamese_finals"] == 1
@@ -84,7 +84,7 @@ def test_session_isolation_and_pre_coalescing_capture(tmp_path):
     assert {r["session"] for r in s2} == {2}
     # Both coalesced partials were logged before EventBuffer coalescing
     assert [r["data"]["text"] for r in s1 if r["event"] == "english_partial"] == ["p1-1", "p2-1"]
-    assert s1[-1]["event"] == "session_summary" and s2[-1]["event"] == "session_summary"
+    assert s1[-1]["event"] == "session_end" and s2[-1]["event"] == "session_end"
 
 
 def test_non_blocking_bounded_queue_records_drops_and_null_missing_metrics(tmp_path):
@@ -107,7 +107,7 @@ def test_non_blocking_bounded_queue_records_drops_and_null_missing_metrics(tmp_p
 
     rows = _read_jsonl(logger.path)
     summary = rows[-1]["data"]
-    assert rows[-1]["event"] == "session_summary"
+    assert rows[-1]["event"] == "session_end"
     assert summary["dropped_log_events"] >= 0
     # Missing RSS in synthetic session without health events stays None (or measurable float), never 0
     assert summary["peak_rss_mib"] is None or summary["peak_rss_mib"] > 0
@@ -145,8 +145,8 @@ def test_ui_applied_timestamp_and_shutdown_flush(tmp_path, monkeypatch):
     rows = _read_jsonl(log_path)
     events = [r["event"] for r in rows]
     assert "session_start" in events
-    assert "session_summary" in events
-    assert "ui_applied" in events
+    assert "session_end" in events
+    assert "caption_applied" in events
 
 
 def test_settings_logging_prefs_defaults_and_open_export(tmp_path):

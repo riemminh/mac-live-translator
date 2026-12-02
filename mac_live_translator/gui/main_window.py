@@ -143,12 +143,15 @@ class MainWindow(QMainWindow):
         events = self.runner.buffer.drain()
         if not events:
             return
-        caption = banner = hist = False
+        caption = banner = hist = False; applied = None
         for kind, data in events:
             change = self.ui.apply_event(kind, data)
             if change.discarded:
                 continue
-            self.runner.log_ui_applied(kind, data)
+            if change.caption:
+                applied = (kind, data)
+            elif change.banner or change.status or change.history.inserted or change.history.updated:
+                self.runner.log_applied(kind, data)
             caption, banner = caption or change.caption, banner or change.banner or change.status
             if change.history.inserted or change.history.updated or change.history.removed_front:
                 self.history.apply_change(change.history)
@@ -160,6 +163,8 @@ class MainWindow(QMainWindow):
                 self._set_phase("error" if self.ui.snapshot().error else "stopped")
         if caption:
             self._render_caption()
+            if applied:
+                self.runner.log_applied(*applied, self.ui.snapshot().caption)  # after render: the time it became visible
         if hist:
             self._render_previous()
         if banner:
@@ -189,7 +194,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.runner.stop()
-        self.runner.close_logger()
+        self.runner.close_logger("quit")
         self.runner.close_memory_when_stopped()
         self.mini.close()
         super().closeEvent(event)

@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import queue
 import resource
 import threading
 import time
-from collections import Counter
 from pathlib import Path
 from typing import Any
+
+from mac_live_translator.pipeline.session_stats import SessionStats
 
 DEFAULT_LOG_DIR = Path.home() / "Library" / "Application Support" / "mac-live-translator" / "logs"
 TRANSCRIPT_KEYS = frozenset({"text", "stable", "preview", "en", "vi", "english", "vietnamese"})
 DEFAULT_QUEUE_SIZE = 2048
-_STOP = object()
 
 
 def _proc_metrics() -> tuple[float | None, float | None]:
@@ -42,13 +43,16 @@ class SessionLogger:
         self.path = self.log_dir / f"session_{time.strftime('%Y%m%d_%H%M%S')}_s{session_id}.jsonl"
         self._q: queue.Queue[Any] = queue.Queue(maxsize=max(1, max_queue))
         self._lock, self._closed = threading.Lock(), False
+        self._end = threading.Event()
+        self._reason = "stop"
         self._events_logged = self._dropped_events = 0
         self._errors: list[str] = []
         self._started_mono = time.monotonic()
         _, self._cpu_start = _proc_metrics()
-        self._stats = _SessionStats()
+        self._stats = SessionStats()
         self._thread = threading.Thread(target=self._run, daemon=True, name=f"session-log-{session_id}")
         self._thread.start()
+        atexit.register(self.close, 2.0, "quit")  # interpreter exit without Stop still ends the file
         self.log_event("session_start", {"session": session_id, "include_transcripts": include_transcripts, "ts": self._started_mono})
 
     def log_event(self, kind: str, data: dict[str, Any]) -> None:
@@ -62,24 +66,18 @@ class SessionLogger:
             "event": kind,
             "session": data.get("session", self.session_id),
             "id": data.get("id"),
+            "segment_id": data.get("segment_id", data.get("id")),
             "revision": data.get("revision"),
+            "job_id": data.get("job_id"),
             "data": sanitize_event_data(data, self.include_transcripts),
         }
         with self._lock:
             if self._closed:
                 return
             self._stats.observe(kind, data)
+            if kind == "error" and data.get("fatal"):
+                self._reason = "error"
         self._enqueue(record)
-
-    def log_ui_applied(self, kind: str, data: dict[str, Any], applied_at: float | None = None) -> None:
-        """Record actual GUI application timestamp for caption/status events."""
-        self.log_event("ui_applied", {
-            "session": data.get("session", self.session_id),
-            "id": data.get("id"),
-            "revision": data.get("revision"),
-            "applied_kind": kind,
-            "applied_at": time.monotonic() if applied_at is None else applied_at,
-        })
 
     def _enqueue(self, item: Any) -> None:
         try:
@@ -88,51 +86,51 @@ class SessionLogger:
             with self._lock:
                 self._dropped_events += 1
 
-    def close(self, timeout: float = 2.0) -> None:
-        """Emit session_summary, flush queued records, and close the JSONL file."""
+    def close(self, timeout: float = 2.0, reason: str | None = None) -> None:
+        """Write session_end, flush everything queued, close the file. Idempotent."""
         with self._lock:
             if self._closed:
                 return
             self._closed = True
-            summary = self._build_summary()
-        # Put summary and stop sentinel; if queue is full, drain oldest non-sentinel? No, wait briefly or put.
-        for item in (summary, _STOP):
-            try:
-                self._q.put(item, timeout=0.5)
-            except queue.Full:
-                with self._lock:
-                    self._dropped_events += 1
+            if reason and self._reason != "error":
+                self._reason = reason
+        self._end.set()
         self._thread.join(timeout=timeout)
+        atexit.unregister(self.close)
 
-    def _build_summary(self) -> dict[str, Any]:
+    def _build_end(self) -> dict[str, Any]:
         ended = time.monotonic()
         rss, cpu_now = _proc_metrics()
         cpu_delta = (cpu_now - self._cpu_start) if (cpu_now is not None and self._cpu_start is not None) else None
         payload = self._stats.summary(
-            session=self.session_id, duration_s=ended - self._started_mono,
-            include_transcripts=self.include_transcripts, events_logged=self._events_logged,
+            session=self.session_id, reason=self._reason, duration_s=ended - self._started_mono,
+            include_transcripts=self.include_transcripts, events_logged=self._events_logged + 1,
             dropped_log_events=self._dropped_events, logging_errors=len(self._errors),
             peak_rss_mib=self._stats.peak_rss_mib if self._stats.peak_rss_mib is not None else rss,
             cpu_time_s=cpu_delta,
         )
-        return {"ts": ended, "wall_ts": time.time(), "event": "session_summary",
-                "session": self.session_id, "id": None, "revision": None, "data": payload}
+        return {"ts": ended, "wall_ts": time.time(), "event": "session_end", "session": self.session_id,
+                "id": None, "segment_id": None, "revision": None, "job_id": None, "data": payload}
+
+    def _write(self, fh: Any, item: dict[str, Any]) -> None:
+        try:
+            fh.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
+            with self._lock:
+                self._events_logged += 1
+        except Exception as exc:
+            self._record_error(exc)
 
     def _run(self) -> None:
         fh = None
         try:
             self.log_dir.mkdir(parents=True, exist_ok=True)
             fh = self.path.open("a", encoding="utf-8", buffering=1)
-            while True:
-                item = self._q.get()
-                if item is _STOP:
-                    break
+            while not self._end.is_set() or not self._q.empty():
                 try:
-                    fh.write(json.dumps(item, ensure_ascii=False, default=str) + "\n")
-                    with self._lock:
-                        self._events_logged += 1
-                except Exception as exc:
-                    self._record_error(exc)
+                    self._write(fh, self._q.get(timeout=0.05))
+                except queue.Empty:
+                    pass
+            self._write(fh, self._build_end())  # last line, after every queued record
         except Exception as exc:
             self._record_error(exc)
         finally:
@@ -147,52 +145,3 @@ class SessionLogger:
         with self._lock:
             if len(self._errors) < 50:
                 self._errors.append(f"{type(exc).__name__}: {exc}"[:200])
-
-
-class _SessionStats:
-    """Lightweight per-session counters for session_summary; missing metrics stay None."""
-
-    def __init__(self) -> None:
-        self.segments: set[Any] = set()
-        self.english_finals = self.vietnamese_finals = self.incomplete = self.cancelled = 0
-        self.stale_discarded = self.asr_decodes = self.commits_stored = self.commits_rejected = 0
-        self.engine_calls: Counter[str] = Counter()
-        self.lookups: Counter[str] = Counter()
-        self.peak_rss_mib: float | None = None
-
-    def observe(self, kind: str, data: dict[str, Any]) -> None:
-        sid = data.get("id")
-        if kind in ("english_final", "vietnamese_final") and sid is not None:
-            self.segments.add(sid)
-        if kind == "english_final":
-            self.english_finals += 1
-        elif kind == "vietnamese_final":
-            self.vietnamese_finals += 1
-        elif kind in ("translation_incomplete", "translation_skipped"):
-            self.incomplete += 1
-        elif kind == "vietnamese_cancelled":
-            self.cancelled += 1
-        elif kind == "asr_latency":
-            self.asr_decodes += 1
-        elif kind == "engine_inference":
-            self.engine_calls[str(data.get("job") or "unknown")] += 1
-        elif kind == "memory_lookup":
-            self.lookups[str(data.get("tier") or "miss")] += 1
-        elif kind == "memory_commit":
-            self.commits_stored += int(bool(data.get("stored")))
-            self.commits_rejected += int(not data.get("stored"))
-        elif kind == "trace" and data.get("stage") == "stale_discarded":
-            self.stale_discarded += 1
-        elif kind == "health" and isinstance(data.get("peak_rss_mib"), (int, float)):
-            rss = float(data["peak_rss_mib"])
-            self.peak_rss_mib = rss if self.peak_rss_mib is None else max(self.peak_rss_mib, rss)
-
-    def summary(self, **meta: Any) -> dict[str, Any]:
-        return {
-            **meta, "segments_seen": len(self.segments), "english_finals": self.english_finals,
-            "vietnamese_finals": self.vietnamese_finals, "incomplete_count": self.incomplete,
-            "cancelled_count": self.cancelled, "stale_discarded_count": self.stale_discarded,
-            "asr_decodes": self.asr_decodes, "engine_calls_total": sum(self.engine_calls.values()),
-            "engine_calls_by_job": dict(self.engine_calls), "memory_lookups": dict(self.lookups),
-            "memory_commits_stored": self.commits_stored, "memory_commits_rejected": self.commits_rejected,
-        }
